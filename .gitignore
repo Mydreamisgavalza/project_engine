@@ -1,0 +1,31 @@
+# 컴파일 결과물
+*.out
+*.o
+*.so
+*.a
+
+# 실행파일 (보통 이름이 a.out 또는 직접 만든 실행파일)
+a.out
+admin_dashboard
+
+# Makefile 자동 생성 파일
+Makefile.in
+configure
+config.log
+config.status
+
+# CMake 사용 시
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# 빌드 폴더
+build/
+
+# 에디터 파일
+.vscode/
+.idea/
+
+# OS 파일
+.DS_Store
+Thumbs.db
