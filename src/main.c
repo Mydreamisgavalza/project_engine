@@ -1,8 +1,10 @@
 #include "common.h"
+#include "database_manager.h"
 
 int main()
 {
-	printf("hi");
+	MYSQL* conn = connect_db();
+	close_db(conn);
 
 	return 0;
 }

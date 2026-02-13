@@ -1,18 +1,19 @@
 # 1. 컴파일 옵션
 CC = gcc
-CFLAGS = -I./include
-LDFLAGS = -lpcap -lpthread
+CFLAGS = -I./include -I/usr/include/mysql
+LDFLAGS = -L/usr/lib64/mysql
+LIBS = -lpcap -lpthread -lmysqlclient
 
 # 2. 실행 파일 이름
 TARGET = engine
 
 # 3. 소스파일 추가시 한칸 띄고 추가 -> ex) src/main.c src/utils.c
-SRCS = src/main.c
+SRCS = src/main.c src/database_manager.c
 
 all: $(TARGET)
 
 $(TARGET): $(SRCS)
-	$(CC) $(CFLAGS) -o $(TARGET) $(SRCS) $(LDFLAGS)
+	$(CC) $(CFLAGS) -o $(TARGET) $(SRCS) $(LDFLAGS) $(LIBS)
 
 clean:
 	rm -f $(TARGET)

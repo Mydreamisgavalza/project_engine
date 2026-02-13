@@ -1,0 +1,96 @@
+#include "common.h"
+#include "database_manager.h"
+
+/** 
+* @brief 데이터베이스 연결하는 함수
+* @return 성공시 conn(연결 핸들), 생성 실패시 NULL
+*
+*/
+MYSQL* connect_db(void)
+{
+    MYSQL* conn = mysql_init(NULL);
+
+    if (!conn)
+    {
+        // TODO: printf -> log로 수정
+        printf("mysql_init() failed\n");
+        return NULL;
+    }
+
+    if (!mysql_real_connect(
+        conn
+        , "192.168.1.43"
+        , "ktech"
+        , "ktech!@#$"
+        , "SecurityAdmin"
+        , 3306
+        , NULL
+        , 0
+    ))
+    {
+        // TODO: printf -> log로 수정
+        printf("mysql_real_connect() failed : %s\n", mysql_error(conn));
+        close_db(conn);
+        return NULL;
+    }
+
+    return conn;
+}
+
+
+/** 
+* @brief 데이터베이스 연결해제하는 함수
+* @param conn(연결 핸들)
+*
+*/
+void close_db(MYSQL* conn)
+{
+    mysql_close(conn);
+}
+
+
+/** 
+* @brief 데이터베이스에 추가하는 함수
+* @param conn 데이터베이스에 연결된 핸들
+* @param sql 데이터베이스에 실행할 쿼리문
+* @return int 성공시 1, 실패시 0
+*
+*/
+int insert_db(MYSQL* conn, const char* sql)
+{
+    if (mysql_query(conn, sql))
+    {  
+        // TODO: printf -> log로 수정
+        printf("insert failed : %s\n", mysql_error(conn));
+        return 0;
+    }
+    return 1;
+}
+
+
+/** 
+* @brief 데이터베이스의 데이터 조회하는 함수
+* @param conn 데이터베이스에 연결된 핸들
+* @param sql 데이터베이스에 실행할 쿼리문
+* @return 성공 시 결과, 실패시 NULL
+*
+*/
+MYSQL_RES* select_db(MYSQL* conn, const char* sql)
+{
+    if (mysql_query(conn, sql))
+    {  
+        // TODO: printf -> log로 수정
+        printf("select failed : %s\n", mysql_error(conn));
+        return NULL;
+    }
+
+    MYSQL_RES* result = mysql_store_result(conn);
+
+    if (!result)
+    {   
+        // TODO: printf -> log로 수정
+        printf("mysql_store_result() failed : %s\n", mysql_error(conn));
+        return NULL;
+    }
+    return result;
+}
