@@ -39,8 +39,8 @@ void domain_hash_set_table(DomainPolicy** hash_table, size_t bucket_count)
 
 /** 
 * @brief 최초 DB에서 가져온 데이터를 hash구조체에 추가하기 위한 함수 
-* @param hash_table 전역으로 생성한 hash_table구조체
-* @param bucket_count idx를 구하기위해 %연산자를 사용할 bucket_size
+* @param domain DB에서 가져온 도메인값
+* @param policy_id DB에서 가져온 policy_id값
 *
 */
 int domain_hash_insert(const char* domain, const char* policy_id)
@@ -78,8 +78,33 @@ int domain_hash_insert(const char* domain, const char* policy_id)
 }
 
 
-
+/** 
+* @brief 도메인정책 비교 함수 
+* @param domain 패킷캡쳐된 도메인주소
+* @param matched_policy_id 차단되면 가져오기위한 포인터
+*
+*/
 int domain_policy_match(const char* domain, char* matched_policy_id)
 {
+    if (!g_hash_table || g_bucket_count == 0)
+    {
+        return 0;
+    }
+
+    uint64_t hash = domain_hash_calc(domain);
+    size_t index = hash % g_bucket_count;
+
+    DomainPolicy* iter = g_hash_table[index];
+
+    while (iter)
+    {
+        if (iter->hash_cache == hash && strcmp(iter->domain, domain) == 0)
+        {
+            strcpy(matched_policy_id, iter->policy_id);
+            return 1;
+        }
+        iter = iter->p_next;
+    }
+
 
 }
