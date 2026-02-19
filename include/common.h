@@ -6,9 +6,11 @@
 #include <stdlib.h>         // malloc ...
 #include <stdbool.h>        // true ...
 #include <unistd.h>         // close ...
+#include <stdint.h>         // uint64_t ...
 
 /* 2. 패킷 캡처 관련 */ 
-#include <pcap.h>               
+#include <pcap.h>      
+#include <arpa/inet.h>         
 #include <netinet/ip.h>
 #include <netinet/tcp.h>
 #include <netinet/ether.h>
@@ -22,3 +24,4 @@
 /* 5. 데이터 베이스 관련 */
 #include <mysql/mysql.h>
 
+#include "structures.h"

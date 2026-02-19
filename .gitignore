@@ -7,6 +7,7 @@
 # 실행파일 (보통 이름이 a.out 또는 직접 만든 실행파일)
 a.out
 admin_dashboard
+engine
 
 # Makefile 자동 생성 파일
 Makefile.in
