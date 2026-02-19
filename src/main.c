@@ -1,5 +1,8 @@
 #include "common.h"
 #include "database_manager.h"
+#include "globals.h"
+#include "index_queue.h"
+#include "domain_hash.h"
 
 
 int main()
