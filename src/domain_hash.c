@@ -84,7 +84,7 @@ int domain_hash_insert(const char* domain, const char* policy_id)
 * @param matched_policy_id 차단되면 가져오기위한 포인터
 *
 */
-int domain_policy_match(const char* domain, char* matched_policy_id)
+int domain_policy_match(const char* domain, const char* matched_policy_id)
 {
     if (!g_hash_table || g_bucket_count == 0)
     {
@@ -106,5 +106,5 @@ int domain_policy_match(const char* domain, char* matched_policy_id)
         iter = iter->p_next;
     }
 
-
+    return 0;
 }
