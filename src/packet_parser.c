@@ -132,6 +132,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     {
         host = strstr(data, "\r\nhost:");
     }
+    // :까지이동후 주소연산으로 다음으로 이동
     host = strchr(host,':');
     if (!host)
     {
@@ -145,12 +146,13 @@ int http_parse_request(const uint8_t* payload, size_t len,
         host++;
     }
 
+    // host끝부분 찾기
     const char* host_end = strstr(host, "\r\n");
     if(!host_end)
     {
         return 0;
     }
-
+    // 도메인 처리 작업
     size_t host_len = (size_t)(host_end - host);
     if (host_len >= MAX_DOMAIN_LEN)
     {

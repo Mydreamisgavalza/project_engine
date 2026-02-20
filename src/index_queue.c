@@ -8,7 +8,7 @@
 * @param q 초기화 대상 큐
 *
 */
-void index_queue_init(IndexQueue* q)
+void queue_init(IndexQueue* q)
 {
     q->head = 0;
     q->tail = 0;
@@ -27,7 +27,7 @@ void index_queue_init(IndexQueue* q)
 * @param value 추가 할려는 값(idx)
 *
 */
-void index_queue_push(IndexQueue* q, int value)
+void queue_push(IndexQueue* q, int value)
 {
     pthread_mutex_lock(&q->lock);
 
@@ -53,7 +53,7 @@ void index_queue_push(IndexQueue* q, int value)
 * @return int 꺼낸 값(idx)
 *
 */
-int index_queue_pop(IndexQueue* q)
+int queue_pop(IndexQueue* q)
 {
     pthread_mutex_lock(&q->lock);
 
