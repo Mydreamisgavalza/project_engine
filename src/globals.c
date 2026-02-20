@@ -40,5 +40,5 @@ IndexQueue ai_res_q;
 
 
 // 로그 스레드 wakeup용
-extern pthread_mutex_t log_wakeup_mtx = PTHREAD_MUTEX_INITIALIZER;
-extern pthread_cond_t log_wakeup_cv = PTHREAD_COND_INITIALIZER;
+pthread_mutex_t log_wakeup_mtx = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t log_wakeup_cv = PTHREAD_COND_INITIALIZER;
