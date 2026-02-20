@@ -85,7 +85,14 @@ int http_parse_request(const uint8_t* payload, size_t len,
     {
         return 0;
     }
+    size_t mlen = (size_t)(method_end - data);
+    if (mlen >= MAX_METHOD_LEN)    
+    {
+        mlen = MAX_METHOD_LEN - 1;
+    }
 
+    memcpy(parsed_pkt->method, data, mlen);
+    parsed_pkt->method[mlen] = '\0';
     // uri 뽑기 메서드의 공백뒷부분 ex) GET "index/html"에서 "index/html" 이부분 
     const char* uri_end = strchr(method_end + 1, ' ');
     if (!uri_end)
@@ -132,6 +139,10 @@ int http_parse_request(const uint8_t* payload, size_t len,
     {
         host = strstr(data, "\r\nhost:");
     }
+    if (!host)
+    {
+        return 0;
+    }
     // :까지이동후 주소연산으로 다음으로 이동
     host = strchr(host,':');
     if (!host)
@@ -168,7 +179,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
         *colon = '\0';
     }
 
-
+    return 1;
 
 
 }
