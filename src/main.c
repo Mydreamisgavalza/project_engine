@@ -102,12 +102,13 @@ int main()
     	mysql_free_result(res);
 	}
 	
-	for( int i=0 ; i<policy_count ; i++ ){
+	for( int i=0 ; i<policy_count ; i++ )
+	{
 			printf("id = %s, value = %s\n", policies[i].policy_id, policies[i].pattern);
 	}
 
     	// 1. 해시 테이블 생성 (malloc 사용)
-	    size_t bucket_count = 256;
+	    size_t bucket_count = BUCKET_COUNT_LEN;
     	DomainPolicy** hash_table = (DomainPolicy**)malloc(bucket_count * sizeof(DomainPolicy*));
 	    if (!hash_table)
     	{
@@ -123,10 +124,32 @@ int main()
     	domain_hash_set_table(hash_table, bucket_count);
 
 	    // 3. 데이터 삽입
-    	domain_hash_insert("example.com", "do1");
-	    domain_hash_insert("test.com", "do2");
-    	domain_hash_insert("openai.com", "do3");
+		res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '도메인'");
+		if (res)
+		{
+	    	MYSQL_ROW row;
+			char temp_domain[MAX_DOMAIN_LEN];
+			char temp_policy_id[MAX_POLICY_ID_LEN];
+		    while ((row = mysql_fetch_row(res)))
+		    {
+    		    if (policy_count >= MAX_POLICY_COUNT)
+        		    break;
 
+		        // NULL 체크
+		        if (row[0])
+    		        strncpy(temp_domain,
+        		            row[0], MAX_REGEX_LEN - 1);
+
+		        if (row[1])
+    		        strncpy(temp_policy_id,
+        		            row[1], MAX_POLICY_ID_LEN - 1);
+				domain_hash_insert(temp_domain, temp_policy_id);
+
+	    	    policy_count++;
+		    }
+
+	    	mysql_free_result(res);
+		}	
 	    // 4. 출력
     	print_hash_table(hash_table, bucket_count);
 
@@ -142,7 +165,7 @@ int main()
         	}
 	    }
     	free(hash_table);
-	close_db(conn);
+		close_db(conn);
 
 		init_queues_and_slots();
 

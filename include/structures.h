@@ -7,6 +7,7 @@
 #define MAX_QUERY_LEN 1024
 #define QUEUE_SIZE 1024
 #define MAX_REGEX_LEN 100
+#define BUCKET_COUNT_LEN 256
 
 
 
