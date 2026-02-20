@@ -136,15 +136,10 @@ int main()
         		    break;
 
 		        // NULL 체크
-		        if (row[0])
-    		        strncpy(temp_domain,
-        		            row[0], MAX_REGEX_LEN - 1);
-
-		        if (row[1])
-    		        strncpy(temp_policy_id,
-        		            row[1], MAX_POLICY_ID_LEN - 1);
-				domain_hash_insert(temp_domain, temp_policy_id);
-
+		        if (row[0] && row[1])
+				{
+					domain_hash_insert(row[0], row[1]);
+				}
 	    	    policy_count++;
 		    }
 
