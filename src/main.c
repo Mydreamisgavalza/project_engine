@@ -73,9 +73,7 @@ int main()
 
 	RegexPolicy policies[MAX_POLICY_COUNT];
 	int policy_count = 0;
-	
 	MYSQL* conn = connect_db();
-
 	MYSQL_RES* res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '정규표현식'");
 
 	if (res)
@@ -85,20 +83,21 @@ int main()
 	    while ((row = mysql_fetch_row(res)))
 	    {
     	    if (policy_count >= MAX_POLICY_COUNT)
+			{
         	    break;
-
-	        // NULL 체크
+			}
 	        if (row[0])
-    	        strncpy(policies[policy_count].pattern,
+    	     {   strncpy(policies[policy_count].pattern,
         	            row[0], MAX_REGEX_LEN - 1);
-
+			 }
 	        if (row[1])
+			{
     	        strncpy(policies[policy_count].policy_id,
         	            row[1], MAX_POLICY_ID_LEN - 1);
+			}
 
     	    policy_count++;
 	    }
-
     	mysql_free_result(res);
 	}
 	
@@ -107,29 +106,28 @@ int main()
 			printf("id = %s, value = %s\n", policies[i].policy_id, policies[i].pattern);
 	}
 
-    	// 1. 해시 테이블 생성 (malloc 사용)
+		// 1. 해시테이블 생성
 	    size_t bucket_count = BUCKET_COUNT_LEN;
     	DomainPolicy** hash_table = (DomainPolicy**)malloc(bucket_count * sizeof(DomainPolicy*));
+
 	    if (!hash_table)
     	{
         	printf("Failed to allocate hash table\n");
         	return 1;
 	    }
 
-    	// malloc 후 NULL로 초기화
 	    for (size_t i = 0; i < bucket_count; i++)
     	    hash_table[i] = NULL;
 
-	    // 2. 전역 포인터 설정
+		// 2. 전역 포인터 설정		
     	domain_hash_set_table(hash_table, bucket_count);
 
 	    // 3. 데이터 삽입
 		res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '도메인'");
+
 		if (res)
 		{
 	    	MYSQL_ROW row;
-			char temp_domain[MAX_DOMAIN_LEN];
-			char temp_policy_id[MAX_POLICY_ID_LEN];
 		    while ((row = mysql_fetch_row(res)))
 		    {
     		    if (policy_count >= MAX_POLICY_COUNT)
@@ -140,11 +138,12 @@ int main()
 				{
 					domain_hash_insert(row[0], row[1]);
 				}
+
 	    	    policy_count++;
 		    }
-
 	    	mysql_free_result(res);
 		}	
+	 
 	    // 4. 출력
     	print_hash_table(hash_table, bucket_count);
 
@@ -152,19 +151,20 @@ int main()
     	for (size_t i = 0; i < bucket_count; i++)
 	    {
     	    DomainPolicy* node = hash_table[i];
-        	while (node)
+       
+	    	while (node)
         	{
             	DomainPolicy* tmp = node;
 	            node = node->p_next;
     	        free(tmp);
         	}
 	    }
+
     	free(hash_table);
 		close_db(conn);
-
 		init_queues_and_slots();
-
 		pthread_t t_id[THREAD_COUNT];
+
 		// 스레드 생성
 		for (int i = 0; i < THREAD_COUNT; i++)
 		{
