@@ -28,6 +28,7 @@ typedef struct DomainPolicy{
 
 
 
+
 // 정규표현식 정책의 데이터를 저장할 구조체 -> 배열로 만들예정
 typedef struct RegexPolicy {
     char pattern[MAX_REGEX_LEN];   

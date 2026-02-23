@@ -71,115 +71,127 @@ void print_hash_table(DomainPolicy** table, size_t bucket_count)
 int main()
 {
 
-	RegexPolicy policies[MAX_POLICY_COUNT];
-	int policy_count = 0;
+	
 	MYSQL* conn = connect_db();
 	MYSQL_RES* res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '정규표현식'");
-
+	
+	int idx = 0;
 	if (res)
 	{
 	    MYSQL_ROW row;
+		my_ulonglong row_count = mysql_num_rows(res);
+
+		regex_arr_ptr = (RegexPolicy*)malloc(sizeof(RegexPolicy) * row_count);
+		regex_arr_count = (int)row_count;
+
 
 	    while ((row = mysql_fetch_row(res)))
 	    {
-    	    if (policy_count >= MAX_POLICY_COUNT)
+    	    if (idx >= MAX_POLICY_COUNT)
 			{
         	    break;
 			}
 	        if (row[0])
-    	     {   strncpy(policies[policy_count].pattern,
+    	    {   strncpy(regex_arr_ptr[idx].pattern,
         	            row[0], MAX_REGEX_LEN - 1);
-			 }
+			}
 	        if (row[1])
 			{
-    	        strncpy(policies[policy_count].policy_id,
+    	        strncpy(regex_arr_ptr[idx].policy_id,
         	            row[1], MAX_POLICY_ID_LEN - 1);
 			}
-
-    	    policy_count++;
+			regex_arr_ptr[idx].pattern[MAX_REGEX_LEN - 1] = '\0';
+			regex_arr_ptr[idx].policy_id[MAX_POLICY_ID_LEN - 1] = '\0';
+    	    idx++;
 	    }
     	mysql_free_result(res);
 	}
 	
-	for( int i=0 ; i<policy_count ; i++ )
+	for( int i = 0 ; i< idx ; i++ )
+	{	
+		// TODO : 로그로 수정 예정
+		printf("id = %s, value = %s\n", regex_arr_ptr[i].policy_id, regex_arr_ptr[i].pattern);
+	}
+
+	// 1. 해시테이블 생성
+    size_t bucket_count = BUCKET_COUNT_LEN;
+    DomainPolicy** hash_table = (DomainPolicy**)malloc(bucket_count * sizeof(DomainPolicy*));
+
+	if (!hash_table)
+    {
+		// TODO : 로그로 수정 예정
+        printf("Failed to allocate hash table\n");
+        return 1;
+	}
+
+	for (size_t i = 0; i < bucket_count; i++)
+    {    
+		hash_table[i] = NULL;
+	}
+	// 2. 전역 포인터 설정		
+    domain_hash_set_table(hash_table, bucket_count);
+
+	// 3. 데이터 삽입
+	res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '도메인'");
+	idx = 0;
+	if (res)
 	{
-			printf("id = %s, value = %s\n", policies[i].policy_id, policies[i].pattern);
-	}
-
-		// 1. 해시테이블 생성
-	    size_t bucket_count = BUCKET_COUNT_LEN;
-    	DomainPolicy** hash_table = (DomainPolicy**)malloc(bucket_count * sizeof(DomainPolicy*));
-
-	    if (!hash_table)
-    	{
-        	printf("Failed to allocate hash table\n");
-        	return 1;
-	    }
-
-	    for (size_t i = 0; i < bucket_count; i++)
-    	    hash_table[i] = NULL;
-
-		// 2. 전역 포인터 설정		
-    	domain_hash_set_table(hash_table, bucket_count);
-
-	    // 3. 데이터 삽입
-		res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '도메인'");
-
-		if (res)
+	    MYSQL_ROW row;
+		while ((row = mysql_fetch_row(res)))
 		{
-	    	MYSQL_ROW row;
-		    while ((row = mysql_fetch_row(res)))
-		    {
-    		    if (policy_count >= MAX_POLICY_COUNT)
-        		    break;
-
-		        // NULL 체크
-		        if (row[0] && row[1])
-				{
-					domain_hash_insert(row[0], row[1]);
-				}
-
-	    	    policy_count++;
-		    }
-	    	mysql_free_result(res);
-		}	
-	 
-	    // 4. 출력
-    	print_hash_table(hash_table, bucket_count);
-
-	    // 5. 메모리 해제
-    	for (size_t i = 0; i < bucket_count; i++)
-	    {
-    	    DomainPolicy* node = hash_table[i];
-       
-	    	while (node)
+    		if (idx >= MAX_POLICY_COUNT)
         	{
-            	DomainPolicy* tmp = node;
-	            node = node->p_next;
-    	        free(tmp);
-        	}
-	    }
-
-    	free(hash_table);
-		close_db(conn);
-		init_queues_and_slots();
-		pthread_t t_id[THREAD_COUNT];
-
-		// 스레드 생성
-		for (int i = 0; i < THREAD_COUNT; i++)
-		{
-			if(pthread_create(&t_id[i], NULL, thread_table[i].func, NULL) != 0)
-			{
-				// TODO : 로그로 수정.
-				printf("thread create failed : %s\n", thread_table[i].name);
-				return 1;
+				break;
 			}
-		}
+		    // NULL 체크
+		    if (row[0] && row[1])
+			{
+				domain_hash_insert(row[0], row[1]);
+			}
 
-		for(int i = 0 ; i < THREAD_COUNT; i++)
-    	{
-			pthread_join(t_id[i], NULL);
 		}
-	    	return 0;	
+	    mysql_free_result(res);
+	}	
+	 
+	// 4. 출력
+    print_hash_table(hash_table, bucket_count);
 
+	// 5. 메모리 해제
+    for (size_t i = 0; i < bucket_count; i++)
+	{
+    	 DomainPolicy* node = hash_table[i];
+       
+	    while (node)
+        {
+            DomainPolicy* tmp = node;
+	        node = node->p_next;
+    	    free(tmp);
+        }
 	}
+
+    free(hash_table);
+	close_db(conn);
+	init_queues_and_slots();
+	pthread_t t_id[THREAD_COUNT];
+
+	// 스레드 생성
+	for (int i = 0; i < THREAD_COUNT; i++)
+	{
+		if(pthread_create(&t_id[i], NULL, thread_table[i].func, NULL) != 0)
+		{
+			// TODO : 로그로 수정.
+			printf("thread create failed : %s\n", thread_table[i].name);
+			return 1;
+		}
+	}
+		
+	// 스레드 대기 
+	// TODO : 추후 처리 필요
+	for(int i = 0 ; i < THREAD_COUNT; i++)
+    {
+		pthread_join(t_id[i], NULL);
+	}
+
+	return 0;	
+
+}

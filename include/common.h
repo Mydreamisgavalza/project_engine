@@ -23,5 +23,5 @@
 
 /* 5. 데이터 베이스 관련 */
 #include <mysql/mysql.h>
-
+#include <regex.h>
 #include "structures.h"

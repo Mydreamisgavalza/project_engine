@@ -8,7 +8,7 @@ void domain_hash_set_table(DomainPolicy** hash_table, size_t bucket_count);
 int domain_hash_insert(const char* domain, const char* policy_id);
 
 // 도메인 정책 매칭
-int domain_policy_match(const char* domain, char* matched_policy_id);
+const char* domain_policy_match(const char* domain);
 
 // 도메인 해쉬값 계산
 uint64_t domain_hash_calc(const char* str);

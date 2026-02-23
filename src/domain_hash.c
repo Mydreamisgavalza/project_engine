@@ -81,18 +81,18 @@ int domain_hash_insert(const char* domain, const char* policy_id)
 /** 
 * @brief 도메인정책 비교 함수 
 * @param domain 패킷캡쳐된 도메인주소
-* @param matched_policy_id 차단되면 가져오기위한 포인터
+* @return 일치하면 해당하는 포인터(policy_id) 없으면 NULL
 *
 */
-int domain_policy_match(const char* domain, const char* matched_policy_id)
+const char* domain_policy_match(const char* domain)
 {
-    if (!g_hash_table || g_bucket_count == 0)
+    if (!g_hash_table || g_bucket_count == 0 || !domain)
     {
-        return 0;
+        return NULL;
     }
 
     uint64_t hash = domain_hash_calc(domain);
-    size_t index = hash % g_bucket_count;
+    size_t index = (size_t)(hash % g_bucket_count);
 
     DomainPolicy* iter = g_hash_table[index];
 
@@ -100,11 +100,10 @@ int domain_policy_match(const char* domain, const char* matched_policy_id)
     {
         if (iter->hash_cache == hash && strcmp(iter->domain, domain) == 0)
         {
-            strcpy(matched_policy_id, iter->policy_id);
-            return 1;
+            return iter->policy_id;
         }
         iter = iter->p_next;
     }
 
-    return 0;
+    return NULL;
 }

@@ -1,5 +1,6 @@
 #include "packet_worker.h"
 #include "packet_parser.h"
+#include "domain_hash.h"
 
 #define WORD_SIZE 4
 
@@ -126,6 +127,15 @@ static void packet_handler(u_char *user,
         printf("DOMAIN  : %s\n", parsed_pkt.domain);
         printf("URL     : %s\n", parsed_pkt.url);
         printf("QUERY   : %s\n", parsed_pkt.query); 
+
+        const char* p_id = domain_policy_match(parsed_pkt.domain);
+
+        if (p_id)
+        {
+            
+        }
+
+
     }
    
 
