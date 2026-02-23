@@ -1,0 +1,226 @@
+#include "block_handler.h"
+
+#ifndef MAX_BLOCK_HTTP
+#define MAX_BLOCK_HTTP 2048
+#endif
+
+static uint16_t checksum16(const void *data, size_t len)
+{
+    const uint16_t *p = (const uint16_t *)data;
+    uint32_t sum = 0;
+
+    while (len > 1) { sum += *p++; len -= 2; }
+    if (len == 1)   { sum += *(const uint8_t *)p; }
+
+    while (sum >> 16) sum = (sum & 0xFFFF) + (sum >> 16);
+    return (uint16_t)(~sum);
+}
+
+static uint16_t tcp_checksum_strict(const struct ip *ip_h,
+                                   const struct tcphdr *tcp_h,
+                                   const uint8_t *payload, size_t payload_len)
+{
+    struct {
+        uint32_t src;
+        uint32_t dst;
+        uint8_t  zero;
+        uint8_t  proto;
+        uint16_t tcp_len;
+    } ph;
+
+    ph.src = ip_h->ip_src.s_addr;  // network order 그대로 OK (바이트로 취급)
+    ph.dst = ip_h->ip_dst.s_addr;
+    ph.zero = 0;
+    ph.proto = IPPROTO_TCP;
+    ph.tcp_len = htons((uint16_t)(sizeof(struct tcphdr) + payload_len));
+
+    // pseudo + tcp header + payload 를 연속 버퍼로 만들어 계산
+    uint8_t buf[sizeof(ph) + sizeof(struct tcphdr) + 1600]; // payload 최대치에 맞춰 조절
+    size_t off = 0;
+
+    memcpy(buf + off, &ph, sizeof(ph));
+    off += sizeof(ph);
+
+    // tcp header는 check=0인 상태여야 함!
+    memcpy(buf + off, tcp_h, sizeof(struct tcphdr));
+    off += sizeof(struct tcphdr);
+
+    memcpy(buf + off, payload, payload_len); off += payload_len;
+
+    // payload 길이가 홀수면 0 패딩(체크섬 규칙)
+    if (off & 1) buf[off++] = 0;
+
+    return checksum16(buf, off);
+}
+
+
+
+static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *tcp_h)
+{
+    size_t ip_hdr_len = (size_t)ip_h->ip_hl * 4;
+    size_t tcp_hdr_len = (size_t)tcp_h->th_off * 4;
+    size_t ip_total_len = (size_t)ntohs(ip_h->ip_len);
+
+    if (ip_total_len < ip_hdr_len + tcp_hdr_len)
+        return 0;
+
+    return ip_total_len - ip_hdr_len - tcp_hdr_len;
+}
+
+static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
+{
+    // payload + (SYN?1:0) + (FIN?1:0)
+    uint32_t adv = (uint32_t)payload_len;
+
+    if (tcp_h->th_flags & TH_SYN)
+        adv += 1;
+    if (tcp_h->th_flags & TH_FIN)
+        adv += 1;
+
+    return adv;
+}
+
+int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const char *ifname)
+{
+    if (!ip_h || !tcp_h || !ifname)
+        return -1;
+
+    // 0) 요청 payload 길이(ACK 계산용)
+    size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
+    uint32_t ack_adv = calc_ack_advance(tcp_h, req_payload_len);
+
+    // 1) RAW 소켓 생성
+    int s = socket(AF_INET, SOCK_RAW, IPPROTO_RAW);
+    if (s < 0)
+    {
+        perror("socket(AF_INET,SOCK_RAW,IPPROTO_RAW)");
+        return -1;
+    }
+
+    int on = 1;
+    if (setsockopt(s, IPPROTO_IP, IP_HDRINCL, &on, sizeof(on)) < 0)
+    {
+        perror("setsockopt(IP_HDRINCL)");
+        close(s);
+        return -1;
+    }
+
+    if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname, (socklen_t)strlen(ifname) + 1) < 0)
+    {
+        perror("setsockopt(SO_BINDTODEVICE)");
+        close(s);
+        return -1;
+    }
+
+    // 2) 차단 HTTP payload 만들기
+    char block_http[MAX_BLOCK_HTTP];
+
+    char *html_body =
+        "<html>\r\n"
+        "<head>\r\n"
+        "<meta charset=\"UTF-8\">\r\n"
+        "<title>WARNING PAGE</title>\r\n"
+        "</head>\r\n"
+        "<body>\r\n"
+        "<center>\r\n"
+        "<h1 style=\"color:red;\">SITE BLOCKED</h1>\r\n"
+        "<p>This site is blocked by security policy.</p>\r\n"
+        "</center>\r\n"
+        "</html>";
+
+    size_t html_len = strlen(html_body);
+    int block_http_len = snprintf(block_http, sizeof(block_http),
+                                  "HTTP/1.1 403 Forbidden\r\n"
+                                  "Content-Type: text/html; charset=UTF-8\r\n"
+                                  "Content-Length: %zu\r\n"
+                                  "Connection: close\r\n"
+                                  "\r\n"
+                                  "%s",
+                                  html_len, html_body);
+
+    if (block_http_len < 0 || block_http_len >= (int)sizeof(block_http))
+    {
+        fprintf(stderr, "block_http too large\n");
+        close(s);
+        return -1;
+    }
+
+    // 3) TCP 헤더 (응답: src/dst swap)
+    struct tcphdr th;
+    memset(&th, 0, sizeof(th));
+
+    th.th_sport = tcp_h->th_dport;
+    th.th_dport = tcp_h->th_sport;
+
+    // 서버 SEQ = 클라이언트가 기대하는 다음 서버 시퀀스(요청 ACK 그대로)
+    th.th_seq = tcp_h->th_ack;
+
+    // 서버 ACK = 클라이언트 SEQ + payload + (SYN/FIN 소비분)
+    th.th_ack = htonl(ntohl(tcp_h->th_seq) + ack_adv);
+
+    th.th_off = 5;
+    th.th_flags = TH_ACK | TH_PUSH | TH_FIN;
+
+    // 윈도우는 복사해도 되지만, 안정적으로 고정값도 OK
+    // th.th_win = tcp_h->th_win;
+    th.th_win = htons(65535);
+
+    th.th_sum = 0;
+
+    // 4) IP 헤더 (응답: src/dst swap)
+    struct ip iph;
+    memset(&iph, 0, sizeof(iph));
+
+    iph.ip_v = 4;
+    iph.ip_hl = 5;
+    iph.ip_tos = 0;
+
+    // ip_id/ip_off는 네트워크 오더로 넣는 게 안전
+    iph.ip_id = htons((uint16_t)(rand() & 0xFFFF));
+    iph.ip_off = htons(0);
+
+    iph.ip_ttl = 64;
+    iph.ip_p = IPPROTO_TCP;
+
+    iph.ip_src = ip_h->ip_dst;
+    iph.ip_dst = ip_h->ip_src;
+
+    size_t total_len = sizeof(struct ip) + sizeof(struct tcphdr) + (size_t)block_http_len;
+    if (total_len > 4096)
+    {
+        fprintf(stderr, "packet too large\n");
+        close(s);
+        return -1;
+    }
+
+    iph.ip_len = htons((uint16_t)total_len);
+
+    iph.ip_sum = 0;
+    iph.ip_sum = checksum16(&iph, sizeof(struct ip));
+
+    // 5) TCP checksum
+    th.th_sum = 0;
+    th.th_sum = tcp_checksum_strict(&iph, &th, (const uint8_t *)block_http, (size_t)block_http_len);
+
+    // 6) 패킷 조립
+    uint8_t pkt[4096];
+    memcpy(pkt, &iph, sizeof(iph));
+    memcpy(pkt + sizeof(iph), &th, sizeof(th));
+    memcpy(pkt + sizeof(iph) + sizeof(th), block_http, (size_t)block_http_len);
+
+    // 7) sendto 목적지: 클라이언트 IP
+    struct sockaddr_in sin;
+    memset(&sin, 0, sizeof(sin));
+    sin.sin_family = AF_INET;
+    sin.sin_addr = ip_h->ip_src;
+
+    if (sendto(s, pkt, total_len, 0, (struct sockaddr *)&sin, sizeof(sin)) < 0)
+    {
+        perror("sendto");
+        close(s);
+        return -1;
+    }
+
+    close(s);
+    return 0;
+}

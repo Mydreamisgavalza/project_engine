@@ -8,7 +8,8 @@ LIBS = -lpcap -lpthread -lmysqlclient
 TARGET = engine
 
 # 3. 소스파일 추가시 한칸 띄고 추가 -> ex) src/main.c src/utils.c
-SRCS = src/main.c src/database_manager.c src/domain_hash.c src/globals.c src/index_queue.c src/packet_parser.c src/packet_worker.c src/fastapi_worker.c src/log_worker.c src/policy_worker.c
+SRCS = src/main.c src/database_manager.c src/domain_hash.c src/globals.c src/index_queue.c src/packet_parser.c src/packet_worker.c \
+src/fastapi_worker.c src/log_worker.c src/policy_worker.c src/regex_arr.c src/block_handler.c 
 
 all: $(TARGET)
 

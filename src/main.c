@@ -73,7 +73,7 @@ int main()
 
 	
 	MYSQL* conn = connect_db();
-	MYSQL_RES* res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '정규표현식'");
+	MYSQL_RES* res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = 'REGEX'");
 	
 	int idx = 0;
 	if (res)
@@ -91,22 +91,26 @@ int main()
 			{
         	    break;
 			}
+	
 	        if (row[0])
-    	    {   strncpy(regex_arr_ptr[idx].pattern,
-        	            row[0], MAX_REGEX_LEN - 1);
+    	    {   
+				strncpy(regex_arr_ptr[idx].pattern, row[0], MAX_REGEX_LEN - 1);
+				regex_arr_ptr[idx].pattern[MAX_REGEX_LEN - 1] = '\0';
 			}
 	        if (row[1])
 			{
-    	        strncpy(regex_arr_ptr[idx].policy_id,
-        	            row[1], MAX_POLICY_ID_LEN - 1);
+    	        strncpy(regex_arr_ptr[idx].policy_id, row[1], MAX_POLICY_ID_LEN - 1);
+				regex_arr_ptr[idx].policy_id[MAX_POLICY_ID_LEN - 1] = '\0';
 			}
-			regex_arr_ptr[idx].pattern[MAX_REGEX_LEN - 1] = '\0';
-			regex_arr_ptr[idx].policy_id[MAX_POLICY_ID_LEN - 1] = '\0';
+			int ret = regcomp(&regex_arr_ptr[idx].compiled, regex_arr_ptr[idx].pattern, REG_EXTENDED);
+			
     	    idx++;
 	    }
     	mysql_free_result(res);
 	}
 	
+	regex_arr_count = idx;
+
 	for( int i = 0 ; i< idx ; i++ )
 	{	
 		// TODO : 로그로 수정 예정
@@ -132,7 +136,7 @@ int main()
     domain_hash_set_table(hash_table, bucket_count);
 
 	// 3. 데이터 삽입
-	res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = '도메인'");
+	res = select_db(conn, "SELECT content, policy_id FROM policy where policy_type = 'DOMAIN'");
 	idx = 0;
 	if (res)
 	{
@@ -157,19 +161,19 @@ int main()
     print_hash_table(hash_table, bucket_count);
 
 	// 5. 메모리 해제
-    for (size_t i = 0; i < bucket_count; i++)
-	{
-    	 DomainPolicy* node = hash_table[i];
+    // for (size_t i = 0; i < bucket_count; i++)
+	// {
+    // 	 DomainPolicy* node = hash_table[i];
        
-	    while (node)
-        {
-            DomainPolicy* tmp = node;
-	        node = node->p_next;
-    	    free(tmp);
-        }
-	}
-
-    free(hash_table);
+	//     while (node)
+    //     {
+    //         DomainPolicy* tmp = node;
+	//         node = node->p_next;
+    // 	    free(tmp);
+    //     }
+	// }
+	
+    //free(hash_table);
 	close_db(conn);
 	init_queues_and_slots();
 	pthread_t t_id[THREAD_COUNT];

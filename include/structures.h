@@ -33,6 +33,7 @@ typedef struct DomainPolicy{
 typedef struct RegexPolicy {
     char pattern[MAX_REGEX_LEN];   
     char policy_id[MAX_POLICY_ID_LEN];
+    regex_t compiled;
 } RegexPolicy;
 
 
