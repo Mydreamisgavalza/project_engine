@@ -64,7 +64,7 @@ static void packet_handler(u_char *user,
                            const struct pcap_pkthdr *pkthdr,
                            const u_char *packet)
 {
-
+    int idx = -1;
     // Ethernet Header부분
     const struct ether_header *ether_h = (struct ether_header *)packet;
 
@@ -113,17 +113,54 @@ static void packet_handler(u_char *user,
         printf("QUERY   : %s\n", parsed_pkt.query);
 
         const char *p_id = domain_policy_match(parsed_pkt.domain);
+
         printf("%s\n", p_id);
+        if (!p_id)  
+        {
+            p_id = regex_policy_match(parsed_pkt.url);
+        }
+
         if (p_id)
         {
             send_block_http_raw(ip_h, tcp_h, "enp0s3");
+
+            idx = queue_pop(&free_block_idx_q);
+
+            block_arr[idx].client_ip = parsed_pkt.src_ip;
+
+            block_arr[idx].dst_port = parsed_pkt.dst_port;
+            
+            strncpy(block_arr[idx].policy_id, p_id, sizeof(block_arr[idx].policy_id) - 1);
+            block_arr[idx].policy_id[sizeof(block_arr[idx].policy_id) - 1] = '\0';
+
+            strncpy(block_arr[idx].http_method, parsed_pkt.method, sizeof(block_arr[idx].http_method) - 1);
+            block_arr[idx].http_method[sizeof(block_arr[idx].http_method) - 1] = '\0';
+
+            strncpy(block_arr[idx].domain, parsed_pkt.domain, sizeof(block_arr[idx].domain) - 1);
+            block_arr[idx].domain[sizeof(block_arr[idx].domain) - 1] = '\0';
+
+            strncpy(block_arr[idx].request_url, parsed_pkt.url, sizeof(block_arr[idx].request_url) - 1);
+            block_arr[idx].request_url[sizeof(block_arr[idx].request_url) - 1] = '\0';
+
+            strncpy(block_arr[idx].query_string,  parsed_pkt.query, sizeof(block_arr[idx].query_string) - 1);
+            block_arr[idx].query_string[sizeof(block_arr[idx].query_string) - 1] = '\0';
+
+            queue_push(&block_q, idx);
         }
-
-        p_id = regex_policy_match(parsed_pkt.url);
-
-        if (p_id)
+        else 
         {
-            send_block_http_raw(ip_h, tcp_h, "enp0s3");
+            int ai_idx = queue_pop(&free_ai_idx_q);
+
+            strncpy(req_arr[ai_idx].domain, parsed_pkt.domain, sizeof(req_arr[ai_idx].domain) - 1);
+            req_arr[ai_idx].domain[sizeof(req_arr[ai_idx].domain) - 1] = '\0';
+
+            strncpy(req_arr[ai_idx].request_url, parsed_pkt.url, sizeof(req_arr[ai_idx].request_url) - 1);
+            req_arr[ai_idx].request_url[sizeof(req_arr[ai_idx].request_url) - 1] = '\0';
+
+            queue_push(&ai_req_q, ai_idx);
         }
+
+        
+
     }
 }
