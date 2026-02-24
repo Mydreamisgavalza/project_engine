@@ -38,9 +38,9 @@ static void init_queues_and_slots(void)
 {
 	queue_init(&free_block_idx_q);
 	queue_init(&free_ai_idx_q);
-	queue_init(&block_q);
+	queue_init(&log_work_q);
 	queue_init(&ai_req_q);
-	queue_init(&ai_res_q);
+	
 
 	for (int i = 0; i < QUEUE_SIZE; i++)
 	{

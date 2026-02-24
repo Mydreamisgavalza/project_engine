@@ -1,7 +1,217 @@
 #include "log_worker.h"
 
+static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
+{
+    MYSQL_STMT* stmt = mysql_stmt_init(conn);
+    if (!stmt)
+    {
+        // TODO : log파일로 수정예정
+        printf("mysql_stmt_init() failed \n");
+        return NULL;
+    }
+
+    if (mysql_stmt_prepare(stmt, sql, (unsigned long)strlen(sql)) != 0)
+    {
+        // TODO : log 파일로 수정예정
+        printf("mysql_stmt_prepare() failed\n");
+        mysql_stmt_close(stmt);
+        return NULL;
+    }
+
+    return stmt;
+    
+}
+
+static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
+{
+    MYSQL_BIND bind[7];
+    memset(bind, 0, sizeof(bind));
+
+    char ip_str[INET_ADDRSTRLEN];
+
+    struct in_addr addr;
+    addr.s_addr = log->client_ip;
+
+    if (!inet_ntop(AF_INET, &addr, ip_str, sizeof(ip_str)))
+    {
+        return 0;
+    }
+
+    unsigned long len_ip          = strlen(ip_str);
+    unsigned long len_request_url = strlen(log->request_url);
+    unsigned long len_domain      = strlen(log->domain);
+    unsigned long len_policy_id   = strlen(log->policy_id);
+    unsigned long len_method      = strlen(log->http_method);
+    unsigned long len_query       = strlen(log->query_string);
+    
+  
+    bind[0].buffer_type   = MYSQL_TYPE_STRING;
+    bind[0].buffer        = ip_str;
+    bind[0].buffer_length = sizeof(ip_str);
+    bind[0].length        = &len_ip;
+
+  
+    bind[1].buffer_type   = MYSQL_TYPE_STRING;
+    bind[1].buffer        = log->request_url;
+    bind[1].buffer_length = sizeof(log->request_url);
+    bind[1].length        = &len_request_url;
+
+
+    bind[2].buffer_type   = MYSQL_TYPE_STRING;
+    bind[2].buffer        = log->domain;
+    bind[2].buffer_length = sizeof(log->domain);
+    bind[2].length        = &len_domain;
+
+    
+    bind[3].buffer_type   = MYSQL_TYPE_STRING;
+    bind[3].buffer        = log->policy_id;
+    bind[3].buffer_length = sizeof(log->policy_id);
+    bind[3].length        = &len_policy_id;
+
+ 
+    bind[4].buffer_type   = MYSQL_TYPE_STRING;
+    bind[4].buffer        = log->http_method;
+    bind[4].buffer_length = sizeof(log->http_method);
+    bind[4].length        = &len_method;
+
+ 
+    bind[5].buffer_type = MYSQL_TYPE_LONG;
+    bind[5].buffer      = &log->dst_port;
+    bind[5].is_unsigned = 1;
+
+   
+    bind[6].buffer_type   = MYSQL_TYPE_STRING;
+    bind[6].buffer        = log->query_string;
+    bind[6].buffer_length = sizeof(log->query_string);
+    bind[6].length        = &len_query;
+
+    if (mysql_stmt_reset(stmt) != 0)
+    {
+        return 0;
+    }  
+
+    if (mysql_stmt_bind_param(stmt, bind) != 0)
+    {
+        return 0;
+    }  
+
+    if (mysql_stmt_execute(stmt) != 0)
+    {
+        return 0;
+    }  
+
+    return 1;
+
+}
+
+static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* res)
+{
+    MYSQL_BIND bind[3];
+    memset(bind, 0, sizeof(bind));
+
+    unsigned long len_url    = (unsigned long)strlen(req->request_url);
+    unsigned long len_domain = (unsigned long)strlen(req->domain);
+
+   
+    double score = (res->api_status == 1) ? (double)res->confidence_score : -1.0;
+
+
+    bind[0].buffer_type   = MYSQL_TYPE_STRING;
+    bind[0].buffer        = (void*)req->request_url;
+    bind[0].buffer_length = sizeof(req->request_url);
+    bind[0].length        = &len_url;
+
+    bind[1].buffer_type   = MYSQL_TYPE_STRING;
+    bind[1].buffer        = (void*)req->domain;
+    bind[1].buffer_length = sizeof(req->domain);
+    bind[1].length        = &len_domain;
+
+    bind[2].buffer_type = MYSQL_TYPE_DOUBLE;
+    bind[2].buffer      = &score;
+
+    if (mysql_stmt_reset(stmt) != 0)   
+    {
+        return 0;
+    }         
+    if (mysql_stmt_bind_param(stmt, bind) != 0) 
+    {
+        return 0;
+    }
+    if (mysql_stmt_execute(stmt) != 0)  
+    {
+        printf("excute failed\n");
+        return 0;
+    }        
+
+    return 1; 
+}
+
+
+
+
+
 void* log_worker(void* arg)
 {
-    while(1) {}
-    return NULL;
+    const char* sql_integrated = 
+        "insert into integrated_detection_logs "
+        "(client_ip, request_url, domain, policy_id, http_method, dst_port, query_string) "
+        "values (?, ?, ?, ?, ?, ?, ?)";
+
+    const char* sql_ai =
+        "insert into ai_analysis_result "
+        "(request_url, domain, confidence_score) "
+        "values (?, ?, ?)";
+
+    MYSQL* conn = connect_db();
+    mysql_autocommit(conn, 1);
+    MYSQL_STMT* stmt_integrated = prepare_stmt(conn, sql_integrated);
+
+    if (!stmt_integrated)
+    {
+        close_db(conn);
+        return NULL;
+    }
+
+    MYSQL_STMT* stmt_ai = prepare_stmt(conn, sql_ai);
+
+    if (!stmt_ai)
+    {
+        mysql_stmt_close(stmt_integrated);
+        close_db(conn);
+        return NULL;
+    }
+
+    while(1) 
+    {
+        int packed = queue_pop(&log_work_q);
+
+        int type = UNPACK_TYPE(packed);
+        int idx = UNPACK_IDX(packed);
+        printf("type=%d idx=%d\n", type, idx);
+        if (type == LOG_BLOCK)
+        {
+            if(!insert_integrated(stmt_integrated, &block_arr[idx]))
+            {
+                // TODO : log파일로 변경
+                printf("bind failed\n");
+            }
+
+            queue_push(&free_block_idx_q, idx);
+        }
+        else if(type == LOG_AI)
+        {
+            if(!insert_ai(stmt_ai, &req_arr[idx], &res_arr[idx]))
+            {
+                // TODO : log파일로 변경
+                printf("bind failed\n");
+            }
+            queue_push(&free_ai_idx_q, idx);
+        }
+        else
+        {
+            // TODO : 
+            continue;
+        }
+    }
+   
 }

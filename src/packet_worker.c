@@ -1,8 +1,5 @@
 #include "packet_worker.h"
-#include "packet_parser.h"
-#include "domain_hash.h"
-#include "block_handler.h"
-#include "regex_arr.h"
+
 
 #define WORD_SIZE 4
 
@@ -145,7 +142,7 @@ static void packet_handler(u_char *user,
             strncpy(block_arr[idx].query_string,  parsed_pkt.query, sizeof(block_arr[idx].query_string) - 1);
             block_arr[idx].query_string[sizeof(block_arr[idx].query_string) - 1] = '\0';
 
-            queue_push(&block_q, idx);
+            queue_push(&log_work_q, PACK_LOG(LOG_BLOCK, idx));
         }
         else 
         {
@@ -159,8 +156,6 @@ static void packet_handler(u_char *user,
 
             queue_push(&ai_req_q, ai_idx);
         }
-
         
-
     }
 }

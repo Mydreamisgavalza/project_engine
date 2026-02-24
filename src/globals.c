@@ -32,13 +32,9 @@ IndexQueue free_ai_idx_q;
 
 // 작업 대기열 큐
 // 차단 로그 작성 
-IndexQueue block_q;
+IndexQueue log_work_q;
 // fastapi호출
 IndexQueue ai_req_q;
-// fastapi기록
-IndexQueue ai_res_q;
 
 
-// 로그 스레드 wakeup용
-pthread_mutex_t log_wakeup_mtx = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t log_wakeup_cv = PTHREAD_COND_INITIALIZER;
+

@@ -34,11 +34,10 @@ extern IndexQueue free_ai_idx_q;
 
 // 작업 대기열 큐
 // 차단 로그 작성 
-extern IndexQueue block_q;
+extern IndexQueue log_work_q;
 // fastapi호출
 extern IndexQueue ai_req_q;
-// fastapi기록
-extern IndexQueue ai_res_q;
+
 
 
 // 로그 스레드 wakeup용
