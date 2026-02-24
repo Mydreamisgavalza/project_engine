@@ -1,3 +1,4 @@
+#pragma once
 #include "common.h"
 
 #define MAX_DOMAIN_LEN 256

@@ -2,7 +2,7 @@
 CC = gcc
 CFLAGS = -I./include -I/usr/include/mysql
 LDFLAGS = -L/usr/lib64/mysql
-LIBS = -lpcap -lpthread -lmysqlclient
+LIBS = -lpcap -lpthread -lmysqlclient -lcurl
 
 # 2. 실행 파일 이름
 TARGET = engine
