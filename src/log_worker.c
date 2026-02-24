@@ -1,5 +1,10 @@
 #include "log_worker.h"
 
+/** 
+* @brief stmt생성용 함수
+* @return 성공시 stmt, 생성 실패시 NULL
+*
+*/
 static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
 {
     MYSQL_STMT* stmt = mysql_stmt_init(conn);
@@ -22,6 +27,14 @@ static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
     
 }
 
+
+/** 
+* @brief intergrated_detection_logs테이블에 데이터 추가 함수 
+* @param stmt 생성된 stmt
+* @param log 데이터를 넣을 해당 구조체
+* @return 성공시 1, 생성 실패시 0
+*
+*/
 static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 {
     MYSQL_BIND bind[7];
@@ -104,6 +117,13 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 
 }
 
+/** 
+* @brief ai_analysis_result 테이블에 데이터 추가 함수 
+* @param stmt 생성된 stmt
+* @param log 데이터를 넣을 해당 구조체
+* @return 성공시 1, 생성 실패시 0
+*
+*/
 static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* res)
 {
     MYSQL_BIND bind[3];
@@ -152,18 +172,23 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
 
 void* log_worker(void* arg)
 {
+    // intergrated_detection_logs테이블 추가에 필요한 쿼리문
     const char* sql_integrated = 
         "insert into integrated_detection_logs "
         "(client_ip, request_url, domain, policy_id, http_method, dst_port, query_string) "
         "values (?, ?, ?, ?, ?, ?, ?)";
 
+    // ai_analysis_result테이블 추가에 필요한 쿼리문
     const char* sql_ai =
         "insert into ai_analysis_result "
         "(request_url, domain, confidence_score) "
         "values (?, ?, ?)";
 
     MYSQL* conn = connect_db();
+
+    // 오토커밋 실행
     mysql_autocommit(conn, 1);
+
     MYSQL_STMT* stmt_integrated = prepare_stmt(conn, sql_integrated);
 
     if (!stmt_integrated)
@@ -185,9 +210,12 @@ void* log_worker(void* arg)
     {
         int packed = queue_pop(&log_work_q);
 
+        // 패킹되있는 버전 언패킹 과정
         int type = UNPACK_TYPE(packed);
         int idx = UNPACK_IDX(packed);
+
         printf("type=%d idx=%d\n", type, idx);
+
         if (type == LOG_BLOCK)
         {
             if(!insert_integrated(stmt_integrated, &block_arr[idx]))
@@ -209,7 +237,7 @@ void* log_worker(void* arg)
         }
         else
         {
-            // TODO : 
+            // TODO : 다른타입예외처리
             continue;
         }
     }
