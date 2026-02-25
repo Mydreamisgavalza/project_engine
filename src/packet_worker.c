@@ -7,8 +7,10 @@ static void packet_handler(u_char *user,
                            const struct pcap_pkthdr *h,
                            const u_char *packet);
 
+
 void *packet_worker(void *arg)
 {
+    
     char errbuf[PCAP_ERRBUF_SIZE];
     memset(errbuf, 0, sizeof(errbuf));
 
@@ -38,12 +40,14 @@ void *packet_worker(void *arg)
     }
 
     // BRF설정 패킷 캡처 필터
-    if (pcap_compile(handle, &fp, "tcp dst port 8080", 0, PCAP_NETMASK_UNKNOWN) != 0)
+    if (pcap_compile(handle, &fp, "tcp port 8080", 0, PCAP_NETMASK_UNKNOWN) != 0)
     {
         fprintf(stderr, "pcap_compile() failed : %s\n", pcap_geterr(handle));
         return NULL;
     }
+    
     pcap_setfilter(handle, &fp);
+
 
     pcap_loop(handle, -1, packet_handler, NULL);
 
@@ -61,6 +65,8 @@ static void packet_handler(u_char *user,
                            const struct pcap_pkthdr *pkthdr,
                            const u_char *packet)
 {
+
+    
     int idx = -1;
     // Ethernet Header부분
     const struct ether_header *ether_h = (struct ether_header *)packet;
@@ -111,7 +117,7 @@ static void packet_handler(u_char *user,
 
         const char *p_id = domain_policy_match(parsed_pkt.domain);
 
-        printf("%s\n", p_id);
+        
         if (!p_id)  
         {
             p_id = regex_policy_match(parsed_pkt.url);

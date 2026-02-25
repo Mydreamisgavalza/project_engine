@@ -6,13 +6,16 @@
 // 정책 포인터
 // 도메인 정책(해쉬구조체)
 extern DomainPolicy** domain_hash_ptr;
+// 버킷카운트
+extern size_t domain_bucket_count;
 // 정규표현식(구조체배열)
 extern RegexPolicy* regex_arr_ptr;
 // 정규표현식 갯수(반복문 돌기위함)
 extern int regex_arr_count;
 
 
-
+extern pthread_rwlock_t g_domain_lock;
+extern pthread_rwlock_t g_regex_lock;
 
 
 // 실제 배열 저장소

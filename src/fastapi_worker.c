@@ -1,16 +1,4 @@
-#include "log.h"
-#include "structures.h"
-#include <curl/curl.h>
-#include <stdlib.h>
-#include <string.h>
 #include "fastapi_worker.h"
-#include "globals.h"
-#include "index_queue.h"
-
-struct MemoryStruct {
-    char *memory;
-    size_t size;
-};
 
 static size_t WriteCallback(void *contents, size_t size, size_t nmemb, void *userp) {
     size_t realsize = size * nmemb;

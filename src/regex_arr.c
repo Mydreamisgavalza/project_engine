@@ -8,35 +8,26 @@
 */
 const char* regex_policy_match(const char* url)
 {
-    regex_t regex;
+    if (!url)
+    {
+        return NULL;
+    }
+
+    pthread_rwlock_rdlock(&g_regex_lock);
+
+    const char* result = NULL;
+    
 
     for (int i = 0; i < regex_arr_count; i++)
     {
         if (regexec(&regex_arr_ptr[i].compiled, url, 0, NULL, 0) == 0)
         {
-            return regex_arr_ptr[i].policy_id;
+            result = regex_arr_ptr[i].policy_id;
+            break;
         }
     }
-    return NULL;
+    pthread_rwlock_unlock(&g_regex_lock);
+    return result;
 }
 
 
-/** 
-* @brief 
-*
-*/
-void regex_free_all(void)
-{
-    if (!regex_arr_ptr)
-    {
-        return;
-    }
-
-    for (int  i = 0; i < regex_arr_count; i++)
-    {
-        regfree(&regex_arr_ptr[i].compiled);
-    }
-    free(regex_arr_ptr);
-    regex_arr_ptr = NULL;
-    regex_arr_count = 0;
-}

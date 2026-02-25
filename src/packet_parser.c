@@ -129,9 +129,8 @@ int http_parse_request(const uint8_t* payload, size_t len,
         parsed_pkt->query[0] = '\0';
     }
     // 구조체에 url값 추가
-    strncpy(parsed_pkt->url, uri, MAX_URL_LEN - 1);
-    parsed_pkt->url[MAX_URL_LEN - 1] = '\0';
-
+    // ===== 전체 URL 조립 =====
+    
 
     // host 헤더 찾기
     const char* host = strstr(data, "\r\nHost:");
@@ -177,6 +176,24 @@ int http_parse_request(const uint8_t* payload, size_t len,
     if (colon)
     {
         *colon = '\0';
+    }
+
+    if (parsed_pkt->query[0] != '\0')
+    {
+        snprintf(parsed_pkt->url,
+                MAX_URL_LEN,
+                "http://%s%s?%s",
+                parsed_pkt->domain,
+                uri,
+                parsed_pkt->query);
+    }
+    else
+    {
+        snprintf(parsed_pkt->url,
+                MAX_URL_LEN,
+                "http://%s%s",
+                parsed_pkt->domain,
+                uri);
     }
 
     return 1;

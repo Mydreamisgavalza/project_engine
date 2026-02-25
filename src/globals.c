@@ -1,16 +1,19 @@
-#include "globals.h"
+ #include "globals.h"
 
 
 // 정책 포인터
 // 도메인 정책(해쉬구조체)
 DomainPolicy** domain_hash_ptr = NULL;
+// 버킷 카운트
+size_t domain_bucket_count = 0;   
 // 정규표현식(구조체배열)
 RegexPolicy* regex_arr_ptr = NULL;
 // 정규표현식 갯수(반복문 돌기위함)
 int regex_arr_count = 0;
 
 
-
+pthread_rwlock_t g_domain_lock = PTHREAD_RWLOCK_INITIALIZER;
+pthread_rwlock_t g_regex_lock  = PTHREAD_RWLOCK_INITIALIZER;
 
 
 // 실제 배열 저장소

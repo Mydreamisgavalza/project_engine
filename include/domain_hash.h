@@ -1,5 +1,6 @@
 #pragma once
 #include "common.h"
+#include "globals.h"
 
 // 최초 초기화
 void domain_hash_set_table(DomainPolicy** hash_table, size_t bucket_count);
