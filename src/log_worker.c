@@ -234,7 +234,6 @@ void* log_worker(void* arg)
                 printf("bind failed\n");
             }
             queue_push(&free_ai_idx_q, idx);
-            printf("log_ai도착\n");
         }
         else
         {
