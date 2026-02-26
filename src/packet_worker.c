@@ -122,6 +122,8 @@ static void packet_handler(u_char *user,
         const char *p_id = domain_policy_match(parsed_pkt.domain);
 
         
+
+        
         if (!p_id)  
         {
             p_id = regex_policy_match(parsed_pkt.url);
