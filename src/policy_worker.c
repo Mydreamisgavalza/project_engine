@@ -26,12 +26,16 @@ static void handle_client(int fd)
     if (n <= 0) return;
     buf[n] = '\0';
 
-    // Django가 "RELOAD\n" 보내면 리로드
+    // Django가 "reload\n" 보내면 리로드
     if (strncmp(buf, "reload", 6) == 0)
     {
         printf("[ENGINE] Got signal: %s", buf);
-        policy_load_or_reload();
-        
+        policy_load_or_reload();    
+    }
+    else if(strncmp(buf, "recheck_errors", 14) == 0)
+    {
+        printf("[ENGINE] Got signal: %s", buf);
+        fastapi_recheck();
     }
 }
 

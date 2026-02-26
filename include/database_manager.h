@@ -10,3 +10,5 @@ int insert_db(MYSQL*, const char*);
 // select 실행용
 MYSQL_RES* select_db(MYSQL*, const char*);
 
+// delete 실행용
+int delete_db(MYSQL* conn, const char* sql);

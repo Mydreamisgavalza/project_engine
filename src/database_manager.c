@@ -94,3 +94,18 @@ MYSQL_RES* select_db(MYSQL* conn, const char* sql)
     }
     return result;
 }
+
+
+int delete_db(MYSQL* conn, const char* sql)
+{
+    if (mysql_query(conn, sql))
+    {
+        printf("delete failde : %s\n", mysql_error(conn));
+        return -1;
+    }
+    
+    my_ulonglong affected = mysql_affected_rows(conn);
+
+    return (int)affected;
+
+}
