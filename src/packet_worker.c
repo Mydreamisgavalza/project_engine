@@ -47,7 +47,7 @@ void *packet_worker(void *arg)
     }
     
    int r = pcap_setfilter(handle, &fp);
-   printf("filter %d err%s\n",r,pcap_geterr(handle));
+   
 
 
     pcap_loop(handle, -1, packet_handler, NULL);

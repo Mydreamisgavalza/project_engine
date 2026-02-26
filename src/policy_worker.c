@@ -40,7 +40,7 @@ static void handle_client(int fd)
 void* policy_worker(void* arg)
 {
 
-    printf("policy_worked start\n");
+    
 
     int server_socket = socket(AF_INET, SOCK_STREAM, 0);
 
@@ -69,7 +69,7 @@ void* policy_worker(void* arg)
 
     while (1)
     {
-        printf("socket while안1\n");
+        
 
         int client_socket = accept(server_socket, NULL, NULL);
 
