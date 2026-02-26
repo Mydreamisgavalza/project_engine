@@ -37,8 +37,7 @@ void *packet_worker(void *arg)
 
     // 패킷 핸들 활성화
     int ret = pcap_activate(handle);
-	printf("ret %d error:%s\n",ret, pcap_geterr(handle));
-	printf("dlt %d\n", pcap_datalink(handle));
+	
     // BRF설정 패킷 캡처 필터
     if (pcap_compile(handle, &fp, "tcp port 80", 0, PCAP_NETMASK_UNKNOWN) != 0)
     {
