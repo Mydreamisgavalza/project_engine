@@ -60,5 +60,5 @@ const char* domain_policy_match(const char* domain)
 
     pthread_rwlock_unlock(&g_domain_lock);
 
-    return NULL;
+    return result;
 }
