@@ -66,12 +66,10 @@ static void packet_handler(u_char *user,
                            const struct pcap_pkthdr *pkthdr,
                            const u_char *packet)
 {
-	printf("callback\n");
     int idx = -1;
     // Ethernet Header부분
     const struct ether_header *ether_h = (struct ether_header *)packet;
 
-   	printf("type %04x\n",ntohs(ether_h->ether_type)); 
     if (ntohs(ether_h->ether_type) != ETHERTYPE_IP)
     {
 		printf("type in\n");
@@ -100,7 +98,6 @@ static void packet_handler(u_char *user,
 
     if (payload_len <= 0)
   	{
-		printf("len2 %d in\n",payload_len);
         return;
     }
 
