@@ -35,7 +35,7 @@ static uint16_t tcp_checksum_strict(const struct ip *ip_h,
     ph.tcp_len = htons((uint16_t)(sizeof(struct tcphdr) + payload_len));
 
     // pseudo + tcp header + payload 를 연속 버퍼로 만들어 계산
-    uint8_t buf[sizeof(ph) + sizeof(struct tcphdr) + 1600]; // payload 최대치에 맞춰 조절
+    uint8_t buf[sizeof(ph) + sizeof(struct tcphdr) + MAX_BLOCK_HTTP + 2]; // payload 최대치에 맞춰 조절
     size_t off = 0;
 
     memcpy(buf + off, &ph, sizeof(ph));
@@ -115,28 +115,12 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     // 2) 차단 HTTP payload 만들기
     char block_http[MAX_BLOCK_HTTP];
 
-    char *html_body =
-        "<html>\r\n"
-        "<head>\r\n"
-        "<meta charset=\"UTF-8\">\r\n"
-        "<title>WARNING PAGE</title>\r\n"
-        "</head>\r\n"
-        "<body>\r\n"
-        "<center>\r\n"
-        "<h1 style=\"color:red;\">SITE BLOCKED</h1>\r\n"
-        "<p>This site is blocked by security policy.</p>\r\n"
-        "</center>\r\n"
-        "</html>";
-
-    size_t html_len = strlen(html_body);
+    
     int block_http_len = snprintf(block_http, sizeof(block_http),
-                                  "HTTP/1.1 403 Forbidden\r\n"
-                                  "Content-Type: text/html; charset=UTF-8\r\n"
-                                  "Content-Length: %zu\r\n"
+                                  "HTTP/1.1 302 Found\r\n"
+                                  "Location: http://blocked/\r\n"
                                   "Connection: close\r\n"
-                                  "\r\n"
-                                  "%s",
-                                  html_len, html_body);
+                                  "\r\n");
 
     if (block_http_len < 0 || block_http_len >= (int)sizeof(block_http))
     {
@@ -159,7 +143,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     th.th_ack = htonl(ntohl(tcp_h->th_seq) + ack_adv);
 
     th.th_off = 5;
-    th.th_flags = TH_ACK | TH_PUSH | TH_FIN;
+    th.th_flags = TH_ACK | TH_PUSH;
 
     // 윈도우는 복사해도 되지만, 안정적으로 고정값도 OK
     // th.th_win = tcp_h->th_win;
@@ -220,7 +204,30 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
         close(s);
         return -1;
     }
+    struct tcphdr fin_th = th;
+    fin_th.th_flags = TH_ACK | TH_FIN;
 
-    close(s);
+    // seq = 기존 seq + 데이터 길이
+    uint32_t seq_host = ntohl(th.th_seq);
+    fin_th.th_seq = htonl(seq_host + (uint32_t)block_http_len);
+
+    fin_th.th_sum = 0;
+
+    // IP 길이 (payload 없음)
+    struct ip fin_iph = iph;
+    fin_iph.ip_len = htons(sizeof(struct ip) + sizeof(struct tcphdr));
+    fin_iph.ip_sum = 0;
+    fin_iph.ip_sum = checksum16(&fin_iph, sizeof(struct ip));
+
+    fin_th.th_sum = tcp_checksum_strict(&fin_iph, &fin_th, NULL, 0);
+
+    uint8_t fin_pkt[sizeof(struct ip) + sizeof(struct tcphdr)];
+    memcpy(fin_pkt, &fin_iph, sizeof(struct ip));
+    memcpy(fin_pkt + sizeof(struct ip), &fin_th, sizeof(struct tcphdr));
+
+    sendto(s, fin_pkt,
+        sizeof(struct ip) + sizeof(struct tcphdr),
+        0, (struct sockaddr *)&sin, sizeof(sin));
+        close(s);
     return 0;
 }
