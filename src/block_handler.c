@@ -156,6 +156,14 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
     sin.sin_family = AF_INET;
     sin.sin_addr = iph.ip_dst;
 
+    fprintf(stderr,
+  "[RST] %s:%u -> %s:%u  seq=%u ack=%u payload=%zu adv=%u\n",
+  inet_ntoa(iph.ip_src), ntohs(th.th_sport),
+  inet_ntoa(iph.ip_dst), ntohs(th.th_dport),
+  ntohl(th.th_seq), ntohl(th.th_ack),
+  req_payload_len, ack_adv);
+
+
     int rc = sendto(s, pkt, sizeof(pkt), 0, (struct sockaddr *)&sin, sizeof(sin));
     if (rc < 0) { perror("sendto(RST->server)"); close(s); return -1; }
 
