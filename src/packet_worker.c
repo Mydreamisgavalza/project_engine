@@ -127,7 +127,16 @@ static void packet_handler(u_char *user,
         }
         // 필요한 테이터 추가
         if (p_id)
-        {
+        {  
+             if (ntohs(tcp_h->th_dport) != 80) return;
+
+            
+            if (payload_len < 4) return;
+            if (!(memcmp(payload, "GET ", 4) == 0 ||
+                memcmp(payload, "POST", 4) == 0 ||
+                memcmp(payload, "HEAD", 4) == 0)) return;
+
+
             send_block_http_raw(ip_h, tcp_h, "eno1");
 
             idx = queue_pop(&free_block_idx_q);
