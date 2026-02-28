@@ -80,10 +80,97 @@ static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
     return adv;
 }
 
+static int send_rst_to_server_raw(const struct ip *ip_h,
+                                  const struct tcphdr *tcp_h,
+                                  const char *ifname)
+{
+    if (!ip_h || !tcp_h || !ifname) return -1;
+
+    // 요청 payload 길이(SEQ 계산용)
+    size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
+    uint32_t ack_adv = calc_ack_advance(tcp_h, req_payload_len);
+
+    // RAW 소켓: TCP로 열기 (중요)
+    int s = socket(AF_INET, SOCK_RAW, IPPROTO_TCP);
+    if (s < 0) { perror("socket(IPPROTO_TCP)"); return -1; }
+
+    int on = 1;
+    if (setsockopt(s, IPPROTO_IP, IP_HDRINCL, &on, sizeof(on)) < 0) {
+        perror("setsockopt(IP_HDRINCL)");
+        close(s); return -1;
+    }
+
+    if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname,
+                   (socklen_t)strlen(ifname) + 1) < 0) {
+        perror("setsockopt(SO_BINDTODEVICE)");
+        close(s); return -1;
+    }
+
+    // TCP 헤더 (클라이언트 -> 서버 방향 그대로, RST|ACK)
+    struct tcphdr th;
+    memset(&th, 0, sizeof(th));
+    th.th_sport = tcp_h->th_sport;   // 클라 포트
+    th.th_dport = tcp_h->th_dport;   // 서버 80
+
+    // ★ 핵심: "클라가 다음에 보낼 SEQ"로 맞추기
+    // tcp_h->th_seq + (요청 payload + SYN/FIN 소비분)
+    th.th_seq = htonl(ntohl(tcp_h->th_seq) + ack_adv);
+
+    // ★ ACK는 "서버가 다음에 보낼 SEQ" = tcp_h->th_ack 그대로
+    th.th_ack = tcp_h->th_ack;
+
+    th.th_off = 5;
+    th.th_flags = TH_RST | TH_ACK;
+    th.th_win = htons(0);
+    th.th_sum = 0;
+
+    // IP 헤더 (클라 -> 서버 방향 그대로)
+    struct ip iph;
+    memset(&iph, 0, sizeof(iph));
+    iph.ip_v = 4;
+    iph.ip_hl = 5;
+    iph.ip_tos = 0;
+    iph.ip_id = htons((uint16_t)(rand() & 0xFFFF));
+    iph.ip_off = htons(0);
+    iph.ip_ttl = 64;
+    iph.ip_p = IPPROTO_TCP;
+    iph.ip_src = ip_h->ip_src;   // 클라 IP
+    iph.ip_dst = ip_h->ip_dst;   // 서버 IP
+    iph.ip_len = htons((uint16_t)(sizeof(struct ip) + sizeof(struct tcphdr)));
+
+    iph.ip_sum = 0;
+    iph.ip_sum = checksum16(&iph, sizeof(struct ip));
+
+    // TCP checksum
+    th.th_sum = 0;
+    th.th_sum = tcp_checksum_strict(&iph, &th, NULL, 0);
+
+    // 패킷 조립
+    uint8_t pkt[sizeof(struct ip) + sizeof(struct tcphdr)];
+    memcpy(pkt, &iph, sizeof(iph));
+    memcpy(pkt + sizeof(iph), &th, sizeof(th));
+
+    // 목적지 = 서버
+    struct sockaddr_in sin;
+    memset(&sin, 0, sizeof(sin));
+    sin.sin_family = AF_INET;
+    sin.sin_addr = iph.ip_dst;
+
+    int rc = sendto(s, pkt, sizeof(pkt), 0, (struct sockaddr *)&sin, sizeof(sin));
+    if (rc < 0) { perror("sendto(RST->server)"); close(s); return -1; }
+
+    close(s);
+    return 0;
+}
+
+
+
 int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const char *ifname)
 {
     if (!ip_h || !tcp_h || !ifname)
         return -1;
+
+    send_rst_to_server_raw(ip_h, tcp_h, ifname);
 
     // 0) 요청 payload 길이(ACK 계산용)
     size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
