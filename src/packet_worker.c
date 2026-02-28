@@ -33,7 +33,7 @@ void *packet_worker(void *arg)
 	pcap_set_snaplen(handle, 65535);
 	pcap_set_promisc(handle, 1);
     // delaytime 조정
-    pcap_set_timeout(handle, 1000);
+    pcap_set_timeout(handle, 1);
 
     // 패킷 핸들 활성화
     int ret = pcap_activate(handle);
