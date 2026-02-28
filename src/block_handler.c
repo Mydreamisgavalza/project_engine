@@ -256,8 +256,8 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     if (!ip_h || !tcp_h || !ifname)
         return -1;
 
-    send_rst_to_server_raw(ip_h, tcp_h, ifname);
-    send_rst_to_client_raw(ip_h, tcp_h, ifname);
+    // send_rst_to_server_raw(ip_h, tcp_h, ifname);
+    // send_rst_to_client_raw(ip_h, tcp_h, ifname);
     
     // 0) 요청 payload 길이(ACK 계산용)
     size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
@@ -290,18 +290,21 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     char block_http[MAX_BLOCK_HTTP];
 
     
-    int block_http_len = snprintf(block_http, sizeof(block_http),
-                                  "HTTP/1.1 302 Found\r\n"
-                                  "Location: http://blocked/\r\n"
-                                  "Connection: close\r\n"
-                                  "\r\n");
+    const char *body =
+    "<html><head><meta charset='utf-8'></head>"
+    "<body style='font-family:sans-serif'>"
+    "<h1>BLOCKED</h1>"
+    "<p>접근이 차단되었습니다.</p>"
+    "</body></html>";
 
-    if (block_http_len < 0 || block_http_len >= (int)sizeof(block_http))
-    {
-        fprintf(stderr, "block_http too large\n");
-        close(s);
-        return -1;
-    }
+    int block_http_len = snprintf(block_http, sizeof(block_http),
+    "HTTP/1.1 200 OK\r\n"
+    "Content-Type: text/html; charset=utf-8\r\n"
+    "Content-Length: %zu\r\n"
+    "Connection: close\r\n"
+    "\r\n"
+    "%s",
+    strlen(body), body);
 
     // 3) TCP 헤더 (응답: src/dst swap)
     struct tcphdr th;
