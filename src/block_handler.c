@@ -256,7 +256,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     if (!ip_h || !tcp_h || !ifname)
         return -1;
 
-    // send_rst_to_server_raw(ip_h, tcp_h, ifname);
+    send_rst_to_server_raw(ip_h, tcp_h, ifname);
     // send_rst_to_client_raw(ip_h, tcp_h, ifname);
     
     // 0) 요청 payload 길이(ACK 계산용)
