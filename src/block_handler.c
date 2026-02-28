@@ -160,12 +160,7 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
     inet_ntop(AF_INET, &iph.ip_src, s_src, sizeof(s_src));
     inet_ntop(AF_INET, &iph.ip_dst, s_dst, sizeof(s_dst));
 
-   fprintf(stderr,
-  "[RST] %s:%u -> %s:%u seq=%u ack=%u payload=%zu adv=%u\n",
-  s_src, ntohs(th.th_sport),
-  s_dst, ntohs(th.th_dport),
-  ntohl(th.th_seq), ntohl(th.th_ack),
-  req_payload_len, ack_adv);
+  
 
 
     int rc = sendto(s, pkt, sizeof(pkt), 0, (struct sockaddr *)&sin, sizeof(sin));
