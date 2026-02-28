@@ -279,12 +279,12 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
         return -1;
     }
 
-    if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname, (socklen_t)strlen(ifname) + 1) < 0)
-    {
-        perror("setsockopt(SO_BINDTODEVICE)");
-        close(s);
-        return -1;
-    }
+    // if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname, (socklen_t)strlen(ifname) + 1) < 0)
+    // {
+    //     perror("setsockopt(SO_BINDTODEVICE)");
+    //     close(s);
+    //     return -1;
+    // }
 
     // 2) 차단 HTTP payload 만들기
     char block_http[MAX_BLOCK_HTTP];
