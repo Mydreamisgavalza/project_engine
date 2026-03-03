@@ -25,7 +25,7 @@ float get_collect_probability(const char* url) {
     if(curl) {
         struct MemoryStruct chunk = {0};
         char api_url[MAX_URL_LEN + 64];
-        snprintf(api_url, sizeof(api_url), "http://192.168.1.43:8000/predict?url=%s", url);
+        snprintf(api_url, sizeof(api_url), "http://127.0.0.1:8000/predict?url=%s", url);
 
         curl_easy_setopt(curl, CURLOPT_URL, api_url);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);

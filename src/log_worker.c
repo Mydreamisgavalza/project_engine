@@ -193,7 +193,6 @@ void* log_worker(void* arg)
 
     if (!stmt_integrated)
     {
-        close_db(conn);
         return NULL;
     }
 
@@ -202,7 +201,6 @@ void* log_worker(void* arg)
     if (!stmt_ai)
     {
         mysql_stmt_close(stmt_integrated);
-        close_db(conn);
         return NULL;
     }
 
@@ -252,5 +250,9 @@ void* log_worker(void* arg)
         mysql_stmt_close(stmt_ai);
         stmt_ai = NULL;
     }
-
+	if (conn) 
+	{
+		close_db(conn);
+		conn = NULL;
+	}
 }
