@@ -2,18 +2,22 @@
 
 void fastapi_recheck(void) 
 {
-    MYSQL* conn = connect_db();
-    
-    if (!conn)
+    MYSQL* conn_sel = connect_db();
+    MYSQL* conn_del = connect_db();
+
+    if (!conn_sel || !conn_del)
     {
+        if (conn_sel) close_db(conn_sel);
+        if (conn_del) close_db(conn_del);
         return;
     }
 
-    MYSQL_RES* res = select_db(conn, "select id,request_url, domain from ai_analysis_result where confidence_score = -1");
+    MYSQL_RES* res = select_db(conn_sel, "select id,request_url, domain from ai_analysis_result where confidence_score = -1");
 
     if (!res)
     {
-        close_db(conn);
+        close_db(conn_sel);
+        close_db(conn_del);
         return;
     }
     MYSQL_ROW row;
@@ -31,7 +35,7 @@ void fastapi_recheck(void)
                  "WHERE id=%s AND confidence_score < 0",
                  row[0]);
 
-        int deleted_count = delete_db(conn, del_sql);
+        int deleted_count = delete_db(conn_del, del_sql);
 
         if (deleted_count != 1)
         {
@@ -53,5 +57,6 @@ void fastapi_recheck(void)
     }
 
     mysql_free_result(res);
-    close_db(conn);
+    close_db(conn_sel);
+    close_db(conn_del);
 }
