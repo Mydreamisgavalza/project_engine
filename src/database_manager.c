@@ -33,7 +33,7 @@ MYSQL* connect_db(void)
         close_db(conn);
         return NULL;
     }
-
+    mysql_autocommit(conn, 1);
     return conn;
 }
 
