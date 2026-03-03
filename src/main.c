@@ -5,10 +5,10 @@
 #include "fastapi_worker.h"
 #include "log_worker.h"
 #include "policy_worker.h"
+#include "globals.h"
 
-volatile sig_atomic_t g_stop = 0;
 
-static void on_sigint(int sig)
+static void handle_sigint(int sig)
 {
 	(void)sig;
 	g_stop = 1;
@@ -74,8 +74,7 @@ void print_hash_table(DomainPolicy** table, size_t bucket_count)
 
 int main()
 {
-	signal(SIGINTm on_sigint);
-
+	signal(SIGINT, handle_sigint);
 	policy_load_or_reload();
 		
 	 

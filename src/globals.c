@@ -40,4 +40,4 @@ IndexQueue log_work_q;
 IndexQueue ai_req_q;
 
 
-
+volatile sig_atomic_t g_stop = 0;
