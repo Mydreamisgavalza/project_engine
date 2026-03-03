@@ -32,6 +32,7 @@ static void handle_client(int fd)
         printf("[ENGINE] Got signal: %s", buf);
         policy_load_or_reload();    
     }
+    // Django가 "recheck_errors\n" 보내면 fastpai체크
     else if(strncmp(buf, "recheck_errors", 14) == 0)
     {
         printf("[ENGINE] Got signal: %s", buf);
@@ -43,8 +44,6 @@ static void handle_client(int fd)
 
 void* policy_worker(void* arg)
 {
-
-    
 
     int server_socket = socket(AF_INET, SOCK_STREAM, 0);
 
@@ -60,7 +59,7 @@ void* policy_worker(void* arg)
     addr.sin_port = htons(SIGNAL_PORT);
 
     if (bind(server_socket, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
-        perror("bind");   // ★ 여기서 "Address already in use" 자주 뜸
+        perror("bind");   
         close(server_socket);
         return NULL;
     }
@@ -74,13 +73,10 @@ void* policy_worker(void* arg)
     while (1)
     {
         
-
         int client_socket = accept(server_socket, NULL, NULL);
 
         if (client_socket < 0) continue;
 
-        
-        
         
         handle_client(client_socket);
         

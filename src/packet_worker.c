@@ -50,8 +50,11 @@ void *packet_worker(void *arg)
 
 
     pcap_loop(handle, -1, packet_handler, NULL);
-
-    pcap_close(handle);
+    if (handle)
+    {
+        pcap_close(handle);   
+        handle = NULL;
+    }
 }
 
 /**

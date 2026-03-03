@@ -1,6 +1,6 @@
 # 1. 컴파일 옵션
 CC = gcc
-CFLAGS = -I./include -I/usr/include/mysql
+CFLAGS = -g -O0 -I./include -I/usr/include/mysql
 LDFLAGS = -L/usr/lib64/mysql
 LIBS = -lpcap -lpthread -lmysqlclient -lcurl
 

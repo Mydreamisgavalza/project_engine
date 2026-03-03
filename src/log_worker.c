@@ -241,5 +241,16 @@ void* log_worker(void* arg)
             continue;
         }
     }
-   
+    
+    if (stmt_integrated)
+    {
+        mysql_stmt_close(stmt_integrated);
+        stmt_integrated = NULL;
+    }
+    if (stmt_ai)
+    {
+        mysql_stmt_close(stmt_ai);
+        stmt_ai = NULL;
+    }
+
 }
