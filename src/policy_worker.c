@@ -70,7 +70,7 @@ void* policy_worker(void* arg)
         return NULL;
     }
 
-    while (!g_stop)
+    while (1)
     {
         
         int client_socket = accept(server_socket, NULL, NULL);

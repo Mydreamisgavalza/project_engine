@@ -204,7 +204,7 @@ void* log_worker(void* arg)
         return NULL;
     }
 
-    while(!g_stop) 
+    while(1) 
     {
         int packed = queue_pop(&log_work_q);
 

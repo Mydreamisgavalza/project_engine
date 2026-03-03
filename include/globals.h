@@ -47,5 +47,5 @@ extern IndexQueue ai_req_q;
 extern pthread_mutex_t log_wakeup_mtx;
 extern pthread_cond_t log_wakeup_cv;
 
-extern volatile sig_atomic_t g_stop;
+
 

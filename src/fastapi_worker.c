@@ -50,7 +50,7 @@ float get_collect_probability(const char* url) {
 
 // ---------------- Worker Thread ----------------
 void* fastapi_worker(void* arg) {
-    while(!g_stop) {
+    while(1) {
         int idx = queue_pop(&ai_req_q); // URL 인덱스 가져오기
         const char* url = req_arr[idx].request_url;
 
