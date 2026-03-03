@@ -6,6 +6,8 @@
 #include "log_worker.h"
 #include "policy_worker.h"
 
+
+typedef struct {
 	const char* name;
 	void* (*func)(void*);
 } ThreadEntry;
