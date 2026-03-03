@@ -246,6 +246,48 @@ static int send_rst_to_client_raw(const struct ip *ip_h,
     return 0;
 }
 
+static int send_tcp_data_chunked(int s,
+                                 const struct ip *base_iph,
+                                 const struct tcphdr *base_th,
+                                 const uint8_t *data, size_t data_len,
+                                 struct sockaddr_in *dst,
+                                 size_t chunk_size)
+{
+    uint8_t pkt[1600]; // MTU 근처로 작게 유지
+    size_t sent = 0;
+    uint32_t seq0 = ntohl(base_th->th_seq);
+
+    while (sent < data_len) {
+        size_t n = data_len - sent;
+        if (n > chunk_size) n = chunk_size;
+
+        struct ip iph = *base_iph;
+        struct tcphdr th = *base_th;
+
+        th.th_seq = htonl(seq0 + (uint32_t)sent);
+        th.th_flags = TH_ACK | TH_PUSH;
+
+        size_t total_len = sizeof(struct ip) + sizeof(struct tcphdr) + n;
+        iph.ip_len = htons((uint16_t)total_len);
+        iph.ip_sum = 0;
+        iph.ip_sum = checksum16(&iph, sizeof(struct ip));
+
+        th.th_sum = 0;
+        th.th_sum = tcp_checksum_strict(&iph, &th, data + sent, n);
+
+        memcpy(pkt, &iph, sizeof(iph));
+        memcpy(pkt + sizeof(iph), &th, sizeof(th));
+        memcpy(pkt + sizeof(iph) + sizeof(th), data + sent, n);
+
+        if (sendto(s, pkt, total_len, 0, (struct sockaddr *)dst, sizeof(*dst)) < 0) {
+            perror("sendto(chunk)");
+            return -1;
+        }
+        sent += n;
+    }
+    return 0;
+}
+
 int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const char *ifname, const char* url)
 {
     if (!ip_h || !tcp_h || !ifname)
@@ -383,9 +425,9 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     sin.sin_family = AF_INET;
     sin.sin_addr = ip_h->ip_src;
 
-    if (sendto(s, pkt, total_len, 0, (struct sockaddr *)&sin, sizeof(sin)) < 0)
-    {
-        perror("sendto");
+    if (send_tcp_data_chunked(s, &iph, &th,
+                          (const uint8_t *)block_http, (size_t)block_http_len,
+                          &sin, 1400) < 0) {
         close(s);
         return -1;
     }
