@@ -69,7 +69,7 @@ static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_coun
     *out_count = 0;
 
     MYSQL_RES* res = select_db(conn, 
-        "select content, policy_id from policy where policy_type = 'REGEX' and is_deleted = False and handling_type = 'block'");
+        "select content, policy_id from policy where policy_type = 'REGEX' and is_deleted = False and handling_type = 'block' and is_active = True");
     
     if (!res)
     {
@@ -149,7 +149,7 @@ static int build_domain_from_db(MYSQL* conn, DomainPolicy*** out_table, size_t* 
 	}
 
     MYSQL_RES* res = select_db(conn,
-        "SELECT content, policy_id FROM policy WHERE policy_type='DOMAIN' and is_deleted = False and handling_type = 'block'");
+        "SELECT content, policy_id FROM policy WHERE policy_type='DOMAIN' and is_deleted = False and handling_type = 'block' and is_active = True");
     if (!res) 
 	{
         free(table);
