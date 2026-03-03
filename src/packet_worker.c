@@ -140,7 +140,7 @@ static void packet_handler(u_char *user,
                 memcmp(payload, "HEAD", 4) == 0)) return;
 
 
-            send_block_http_raw(ip_h, tcp_h, "eno1");
+            send_block_http_raw(ip_h, tcp_h, "eno1", parsed_pkt.url);
 
             idx = queue_pop(&free_block_idx_q);
 
