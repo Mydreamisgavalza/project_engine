@@ -28,7 +28,8 @@ static int is_http_request(const uint8_t* payload_ptr, size_t len)
         // 길이가 일치하고 같으면 return 1
         if (len >= mlen && memcmp(payload_ptr, methods[i], mlen) == 0)
         {
-            return 1;
+            write_log("ERROR", "The lengths are same", "");
+			return 1;
         }
     }
 
@@ -66,6 +67,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     // http메서드가 아닐경우 0반환
     if (!is_http_request(payload, len))
     {
+		write_log("ERROR", "not http", "");
         return 0;
     }
     
@@ -76,6 +78,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     const char* line_end = strstr(data, "\r\n");
     if (!line_end)
     {
+		write_log("ERROR", "not found line_end", "");
         return 0;
     }
 
@@ -83,6 +86,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     const char* method_end = strchr(data, ' ');
     if (!method_end)
     {
+		write_log("ERROR", "method_end is null", "");
         return 0;
     }
     size_t mlen = (size_t)(method_end - data);
@@ -97,6 +101,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     const char* uri_end = strchr(method_end + 1, ' ');
     if (!uri_end)
     {
+		write_log("ERROR", "uri_end is null", "");
         return 0;
     }
 
@@ -146,6 +151,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     host = strchr(host,':');
     if (!host)
     {
+		write_log("INFO", "host is null 2", "");
         return 0;
     }
     host++;
@@ -160,6 +166,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     const char* host_end = strstr(host, "\r\n");
     if(!host_end)
     {
+		write_log("INFO", "host_end is null", "");
         return 0;
     }
     // 도메인 처리 작업

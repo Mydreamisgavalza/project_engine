@@ -28,3 +28,7 @@
 #include <mysql/mysql.h>
 #include <regex.h>
 #include "structures.h"
+
+/* 6. logs/app_log 파일 작성 관련 */
+#include <time.h>
+#include "app_log.h"

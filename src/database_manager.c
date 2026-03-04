@@ -12,10 +12,13 @@ MYSQL* connect_db(void)
 
     if (!conn)
     {
-        // TODO: printf -> log로 수정
-        printf("mysql_init() failed\n");
+		write_log("ERROR", "mysql_init() failed", "");
         return NULL;
     }
+	else
+	{
+		write_log("INFO", "mysql_init() create", "");
+	}
 
     if (!mysql_real_connect(
         conn
@@ -28,11 +31,14 @@ MYSQL* connect_db(void)
         , 0
     ))
     {
-        // TODO: printf -> log로 수정
-        printf("mysql_real_connect() failed : %s\n", mysql_error(conn));
+        write_log("ERROR", "mysql_init() failed :", mysql_error(conn));
         close_db(conn);
         return NULL;
     }
+	else
+	{
+        write_log("INFO", "mysql_init() create ", "");
+	}
     mysql_autocommit(conn, 1);
     return conn;
 }
@@ -60,8 +66,7 @@ int insert_db(MYSQL* conn, const char* sql)
 {
     if (mysql_query(conn, sql))
     {  
-        // TODO: printf -> log로 수정
-        printf("insert failed : %s\n", mysql_error(conn));
+		write_log("ERROR", "insert_db() failed :", mysql_error(conn));
         return 0;
     }
     return 1;
@@ -79,8 +84,7 @@ MYSQL_RES* select_db(MYSQL* conn, const char* sql)
 {
     if (mysql_query(conn, sql))
     {  
-        // TODO: printf -> log로 수정
-        printf("select failed : %s\n", mysql_error(conn));
+		write_log("ERROR", "select_db failed :", mysql_error(conn));
         return NULL;
     }
 
@@ -88,9 +92,8 @@ MYSQL_RES* select_db(MYSQL* conn, const char* sql)
 
     if (!result)
     {   
-        // TODO: printf -> log로 수정
-        printf("mysql_store_result() failed : %s\n", mysql_error(conn));
-        return NULL;
+        write_log("ERROR", "mysql_store_result() failed :", mysql_error(conn));
+		return NULL;
     }
     return result;
 }
@@ -100,8 +103,9 @@ int delete_db(MYSQL* conn, const char* sql)
 {
     if (mysql_query(conn, sql))
     {
-        printf("delete failde : %s\n", mysql_error(conn));
-        return -1;
+        printf("delete failed : %s\n", mysql_error(conn));
+        write_log("ERROR", "delete_db() failed :", mysql_error(conn));
+		return -1;
     }
     
     my_ulonglong affected = mysql_affected_rows(conn);

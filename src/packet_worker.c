@@ -24,7 +24,7 @@ void *packet_worker(void *arg)
     if (!handle)
     {
         // TODO : 추후 로그로 수정
-        fprintf(stderr, "pcap_create() failed : %s\n", errbuf);
+        write_log("ERROR", "pcap_create() failed :", errbuf);
         return NULL;
     }
 
@@ -39,8 +39,8 @@ void *packet_worker(void *arg)
     // BRF설정 패킷 캡처 필터
     if (pcap_compile(handle, &fp, "tcp port 80", 0, PCAP_NETMASK_UNKNOWN) != 0)
     {
-        fprintf(stderr, "pcap_compile() failed : %s\n", pcap_geterr(handle));
-        return NULL;
+        write_log("ERROR", "pcap_compile() failed :", pcap_geterr(handle));
+		return NULL;
     }
     
    int r = pcap_setfilter(handle, &fp);

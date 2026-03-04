@@ -59,14 +59,14 @@ void* policy_worker(void* arg)
     addr.sin_port = htons(SIGNAL_PORT);
 
     if (bind(server_socket, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
-        perror("bind");   
-        close(server_socket);
+		write_log("ERROR", "bind() failed", "");
+		close(server_socket);
         return NULL;
     }
 
     if (listen(server_socket, 16) < 0) {
-        perror("listen");
-        close(server_socket);
+        write_log("ERROR", "listen() failed", "");
+		close(server_socket);
         return NULL;
     }
 

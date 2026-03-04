@@ -11,15 +11,15 @@ static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
     if (!stmt)
     {
         // TODO : log파일로 수정예정
-        printf("mysql_stmt_init() failed \n");
+		write_log("ERROR", "mysql_stmt_init() failed", "");
         return NULL;
     }
 
     if (mysql_stmt_prepare(stmt, sql, (unsigned long)strlen(sql)) != 0)
     {
         // TODO : log 파일로 수정예정
-        printf("mysql_stmt_prepare() failed\n");
-        mysql_stmt_close(stmt);
+        write_log("ERROR", "mysql_stmt_prepare() failed", "");
+		mysql_stmt_close(stmt);
         return NULL;
     }
 
@@ -100,16 +100,19 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 
     if (mysql_stmt_reset(stmt) != 0)
     {
+		write_log("ERROR", "mysql_stmt_reset() failed", "");
         return 0;
     }  
 
     if (mysql_stmt_bind_param(stmt, bind) != 0)
     {
-        return 0;
+        write_log("ERROR", "mysql_stmt_bind_param() failed", "");
+		return 0;
     }  
 
     if (mysql_stmt_execute(stmt) != 0)
     {
+        write_log("ERROR", "mysql_stmt_execute() failed", "");
         return 0;
     }  
 
@@ -154,15 +157,17 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
 
     if (mysql_stmt_reset(stmt) != 0)   
     {
+		write_log("ERROR", "mysql_stmt_reset() failed", "");
         return 0;
     }         
     if (mysql_stmt_bind_param(stmt, bind) != 0) 
     {
+		write_log("ERROR", "mysql_stmt_bind_param() failed", "");
         return 0;
     }
     if (mysql_stmt_execute(stmt) != 0)  
     {
-        printf("excute failed\n");
+		write_log("ERROR", "mysql_stmt_execute() failed", "");
         return 0;
     }        
 
@@ -196,13 +201,15 @@ void* log_worker(void* arg)
 
     if (!stmt_integrated)
     {
-        return NULL;
+    	write_log("ERROR", "prepare_stmt() failed", ""); 
+	    return NULL;
     }
 
     MYSQL_STMT* stmt_ai = prepare_stmt(conn, sql_ai);
 
     if (!stmt_ai)
     {
+		write_log("ERROR", "prepare_stmt() failed", "");
         mysql_stmt_close(stmt_integrated);
         return NULL;
     }
@@ -222,7 +229,8 @@ void* log_worker(void* arg)
             if(!insert_integrated(stmt_integrated, &block_arr[idx]))
             {
                 // TODO : log파일로 변경
-                printf("bind failed\n");
+                //printf("bind failed\n");
+				write_log("ERROR", "insert_integrated() failed", "");
             }
 
             queue_push(&free_block_idx_q, idx);
@@ -232,7 +240,8 @@ void* log_worker(void* arg)
             if(!insert_ai(stmt_ai, &req_arr[idx], &res_arr[idx]))
             {
                 // TODO : log파일로 변경
-                printf("bind failed\n");
+				//printf("bind failed\n");
+				write_log("ERROR", "insert_ai() failed", "");
             }
             queue_push(&free_ai_idx_q, idx);
         }
