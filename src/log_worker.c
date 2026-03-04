@@ -150,7 +150,7 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
     bind[2].buffer      = &score;
 
     bind[3].buffer_type = MYSQL_TYPE_LONG;
-    bind[3].buffer      = &res->ai_latency_ms;
+    bind[3].buffer      = (void*)&res->ai_latency_ms;
 
     if (mysql_stmt_reset(stmt) != 0)   
     {
