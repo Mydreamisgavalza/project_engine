@@ -21,8 +21,6 @@ void *packet_worker(void *arg)
     pcap_t *handle = pcap_create(dev, errbuf);
 	
 
-
-
     if (!handle)
     {
         // TODO : 추후 로그로 수정

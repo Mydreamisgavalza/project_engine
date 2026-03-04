@@ -101,6 +101,7 @@ typedef struct {
 typedef struct FastApiRes {
     float confidence_score;   // DB NOT NULL
     int api_status;           // 0=Fail , 1=OK
+    int ai_latency_ms;        // 응답 속도
 } FastApiRes;
 
 

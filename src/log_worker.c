@@ -126,15 +126,15 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 */
 static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* res)
 {
-    MYSQL_BIND bind[3];
+    MYSQL_BIND bind[4];
     memset(bind, 0, sizeof(bind));
 
     unsigned long len_url    = (unsigned long)strlen(req->request_url);
     unsigned long len_domain = (unsigned long)strlen(req->domain);
-
+    
    
     double score = (res->api_status == 1) ? (double)res->confidence_score : -1.0;
-
+    
 
     bind[0].buffer_type   = MYSQL_TYPE_STRING;
     bind[0].buffer        = (void*)req->request_url;
@@ -148,6 +148,9 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
 
     bind[2].buffer_type = MYSQL_TYPE_DOUBLE;
     bind[2].buffer      = &score;
+
+    bind[3].buffer_type = MYSQL_TYPE_LONG;
+    bind[3].buffer      = &res->ai_latency_ms;
 
     if (mysql_stmt_reset(stmt) != 0)   
     {
@@ -181,8 +184,8 @@ void* log_worker(void* arg)
     // ai_analysis_result테이블 추가에 필요한 쿼리문
     const char* sql_ai =
         "insert into ai_analysis_result "
-        "(request_url, domain, confidence_score) "
-        "values (?, ?, ?)";
+        "(request_url, domain, confidence_score, ai_latency_ms) "
+        "values (?, ?, ?, ?)";
 
     MYSQL* conn = connect_db();
 

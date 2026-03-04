@@ -9,6 +9,7 @@
 #include <stdint.h>         // uint64_t ...
 #include <signal.h>
 #include <stdatomic.h>
+#include <time.h>
 
 /* 2. 패킷 캡처 관련 */ 
 #include <pcap.h>      
