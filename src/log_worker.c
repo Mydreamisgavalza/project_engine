@@ -129,7 +129,7 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 */
 static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* res)
 {
-    MYSQL_BIND bind[4];
+    MYSQL_BIND bind[3];
     memset(bind, 0, sizeof(bind));
 
     unsigned long len_url    = (unsigned long)strlen(req->request_url);
@@ -141,19 +141,19 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
 
     bind[0].buffer_type   = MYSQL_TYPE_STRING;
     bind[0].buffer        = (void*)req->request_url;
-    bind[0].buffer_length = sizeof(req->request_url);
+    bind[0].buffer_length = len_url;
     bind[0].length        = &len_url;
 
     bind[1].buffer_type   = MYSQL_TYPE_STRING;
     bind[1].buffer        = (void*)req->domain;
-    bind[1].buffer_length = sizeof(req->domain);
+    bind[1].buffer_length = len_domain;
     bind[1].length        = &len_domain;
 
     bind[2].buffer_type = MYSQL_TYPE_DOUBLE;
     bind[2].buffer      = &score;
+    bind[2].is_null       = 0;
+    bind[2].length        = 0;
 
-    bind[3].buffer_type = MYSQL_TYPE_LONG;
-    bind[3].buffer      = (void*)&res->ai_latency_ms;
 
     if (mysql_stmt_reset(stmt) != 0)   
     {
@@ -177,7 +177,7 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
 
 
 
-
+// ---------------- Worker Thread ----------------
 void* log_worker(void* arg)
 {
     // intergrated_detection_logs테이블 추가에 필요한 쿼리문
@@ -188,9 +188,13 @@ void* log_worker(void* arg)
 
     // ai_analysis_result테이블 추가에 필요한 쿼리문
     const char* sql_ai =
-        "insert into ai_analysis_result "
-        "(request_url, domain, confidence_score, ai_latency_ms) "
-        "values (?, ?, ?, ?)";
+        "INSERT INTO ai_analysis_result "
+        "(request_url, domain, confidence_score) "
+        "VALUES (?, ?, ?) "
+        "ON DUPLICATE KEY UPDATE "
+        "hit_count = hit_count + 1, "
+        "last_seen = CURRENT_TIMESTAMP, "
+        "confidence_score = VALUES(confidence_score)";
 
     MYSQL* conn = connect_db();
 

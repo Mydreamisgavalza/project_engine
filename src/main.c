@@ -6,7 +6,7 @@
 #include "log_worker.h"
 #include "policy_worker.h"
 #include "app_log.h"
-
+#include "policy_free.h"
 
 typedef struct {
 	const char* name;
@@ -47,49 +47,17 @@ static void init_queues_and_slots(void)
 }
 
 
-void print_hash_table(DomainPolicy** table, size_t bucket_count)
-{
-    for (size_t i = 0; i < bucket_count; i++)
-    {
-        DomainPolicy* node = table[i];
-        if (node)
-        {
-            printf("Bucket %zu:\n", i);
-            while (node)
-            {
-                printf("  Domain: %s, Policy: %s, Hash: %llu\n",
-                       node->domain, node->policy_id, node->hash_cache);
-                node = node->p_next;
-            }
-        }
-    }
-}
 
 int main()
 {
 
+	// 엔진 부팅 후 정책 로드
 	policy_load_or_reload();
-		
-	 
-	// 출력
-    print_hash_table(domain_hash_ptr, domain_bucket_count);
-
-	// 메모리 해제
-    // for (size_t i = 0; i < bucket_count; i++)
-	// {
-    // 	 DomainPolicy* node = hash_table[i];
-       
-	//     while (node)
-    //     {
-    //         DomainPolicy* tmp = node;
-	//         node = node->p_next;
-    // 	    free(tmp);
-    //     }
-	// }
 	
-    //free(hash_table);
-	
+	// 엔진 부팅 후 공용 큐 초기화 및 채우는 작업
 	init_queues_and_slots();
+
+	// 스레드 구조체배열 
 	pthread_t t_id[THREAD_COUNT];
 
 	// 스레드 생성
@@ -106,12 +74,14 @@ int main()
 		}
 	}
 		
-	// 스레드 대기 
-	// TODO : 추후 처리 필요
+
 	for(int i = 0 ; i < THREAD_COUNT; i++)
     {
 		pthread_join(t_id[i], NULL);
 	}
+
+	domain_hash_free_table(domain_hash_ptr, domain_bucket_count);
+	regex_free_array(regex_arr_ptr, regex_arr_count);
 
 	return 0;	
 

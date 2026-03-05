@@ -42,6 +42,8 @@ static void handle_client(int fd)
 
 
 
+
+// ---------------- Worker Thread ----------------
 void* policy_worker(void* arg)
 {
 

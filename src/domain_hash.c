@@ -34,10 +34,15 @@ uint64_t domain_hash_calc(const char* str)
 const char* domain_policy_match(const char* domain)
 {
 
-    pthread_rwlock_rdlock(&g_domain_lock);
-
     if (!domain)
     {
+        return NULL;
+    }
+    pthread_rwlock_rdlock(&g_domain_lock);
+
+    if (domain_bucket_count == 0 || domain_hash_ptr == NULL) 
+    {
+        pthread_rwlock_unlock(&g_domain_lock);
         return NULL;
     }
 

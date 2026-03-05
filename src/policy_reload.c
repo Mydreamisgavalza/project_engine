@@ -27,40 +27,6 @@ static int domain_hash_insert_to(DomainPolicy** table, size_t bucket_count,
     return 1;
 }
 
-static void domain_hash_free_table(DomainPolicy** table, size_t bucket_count)
-{
-    if (!table) 
-    {
-        return;
-    }
-
-    for (size_t i = 0; i < bucket_count; i++)
-    {
-        DomainPolicy* iter = table[i];
-        while (iter)
-        {
-            DomainPolicy* next = iter->p_next;
-            free(iter);
-            iter = next;
-        }
-    }
-    free(table);
-}
-
-static void regex_free_array(RegexPolicy* arr, int count)
-{
-    if (!arr)
-    {
-        return;
-    }
-
-    for (int i = 0; i < count; i++)
-    {
-        regfree(&arr[i].compiled);
-    }
-
-    free(arr);
-}
 
 
 static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_count)
@@ -113,9 +79,7 @@ static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_coun
 
         if (regcomp(&arr[idx].compiled, arr[idx].pattern, REG_EXTENDED) != 0)
         {
-            mysql_free_result(res);
-            regex_free_array(arr, idx);
-            return 0;
+            continue;
         }
 
         idx++;
@@ -174,7 +138,7 @@ static int build_domain_from_db(MYSQL* conn, DomainPolicy*** out_table, size_t* 
 
 
 void policy_load_or_reload(void)
-{
+{  
     MYSQL* conn = connect_db();
     if (!conn) {
         return;
@@ -190,8 +154,8 @@ void policy_load_or_reload(void)
     int ok1 = build_regex_from_db(conn, &new_regex, &new_regex_count);
     int ok2 = build_domain_from_db(conn, &new_domain, &new_bucket);
 
-    mysql_close(conn);
-
+    close_db(conn);
+   
     if (!ok1 || !ok2)
     {
         // 새로 만든 것만 정리
@@ -203,11 +167,11 @@ void policy_load_or_reload(void)
         {
             domain_hash_free_table(new_domain, new_bucket);
         }
-
+        printf("1\n");
         return;
     }
 
-    // 전역 포인터 스왑 (락은 "짧게")
+    // 전역 포인터 스왑 
     // 도메인 먼저 스왑
     pthread_rwlock_wrlock(&g_domain_lock);
     DomainPolicy** old_domain = domain_hash_ptr;
@@ -230,5 +194,4 @@ void policy_load_or_reload(void)
     domain_hash_free_table(old_domain, old_bucket);
     regex_free_array(old_regex, old_count);
 
-    
 }

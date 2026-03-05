@@ -7,7 +7,7 @@
 #define MAX_URL_LEN 2048
 #define MAX_QUERY_LEN 1024
 #define QUEUE_SIZE 1024
-#define MAX_REGEX_LEN 100
+#define MAX_REGEX_LEN 2048
 #define BUCKET_COUNT_LEN 256
 
 
@@ -101,7 +101,14 @@ typedef struct {
 typedef struct FastApiRes {
     float confidence_score;   // DB NOT NULL
     int api_status;           // 0=Fail , 1=OK
-    int ai_latency_ms;        // 응답 속도
 } FastApiRes;
 
 
+typedef struct {
+    uint32_t src_ip;
+    uint16_t dst_port;
+    char method[MAX_METHOD_LEN];
+    char domain[MAX_DOMAIN_LEN];
+    char url[MAX_URL_LEN];
+    char query[MAX_QUERY_LEN];
+} ParserPacket;
