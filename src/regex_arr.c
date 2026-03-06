@@ -1,5 +1,5 @@
 #include "regex_arr.h"
-#include "globals.h"
+
 /** 
 * @brief 매개변수로 들어온 url패턴이 정규표현식에 부합한지 찾는 함수
 * @param url 패킷캡쳐된 url주소
@@ -8,6 +8,7 @@
 */
 const char* regex_policy_match(const char* url)
 {
+    // url NULL 일 시 즉시 리턴
     if (!url)
     {
         return NULL;
@@ -17,7 +18,7 @@ const char* regex_policy_match(const char* url)
 
     const char* result = NULL;
     
-
+    // 컴파일 된 정규표현식과 비교
     for (int i = 0; i < regex_arr_count; i++)
     {
         if (regexec(&regex_arr_ptr[i].compiled, url, 0, NULL, 0) == 0)

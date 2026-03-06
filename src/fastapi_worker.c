@@ -98,9 +98,6 @@ void* fastapi_worker(void* arg)
         // 반환 받아온 결과를 담는 작업
         res_arr[idx].confidence_score = score;
 
-        // api의 상태를 확인하기 위한 작업 ( 0 보다 크거나 같을 시 정상 작동 중 )
-        res_arr[idx].api_status = (score >= 0) ? 1 : 0;
-
 		queue_push(&log_work_q, PACK_LOG(LOG_AI, idx));
     }
 

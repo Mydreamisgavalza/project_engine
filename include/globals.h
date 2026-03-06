@@ -48,4 +48,12 @@ extern pthread_mutex_t log_wakeup_mtx;
 extern pthread_cond_t log_wakeup_cv;
 
 
+// 패킷 처리량 테스트 용
+#include <stdatomic.h>
 
+extern atomic_ulong g_packet_total;
+extern atomic_ulong g_packet_parsed;
+extern atomic_ulong g_ai_log_count;
+extern atomic_ulong g_block_log_count;  
+
+void print_stats();

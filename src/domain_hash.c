@@ -21,10 +21,6 @@ uint64_t domain_hash_calc(const char* str)
 
 
 
-
-
-
-
 /** 
 * @brief 도메인정책 비교 함수 
 * @param domain 패킷캡쳐된 도메인주소
@@ -33,13 +29,16 @@ uint64_t domain_hash_calc(const char* str)
 */
 const char* domain_policy_match(const char* domain)
 {
-
+    // NULL 일 시 즉시 리턴
     if (!domain)
     {
         return NULL;
     }
+
+
     pthread_rwlock_rdlock(&g_domain_lock);
 
+    // 정책 값이 없으면 리턴
     if (domain_bucket_count == 0 || domain_hash_ptr == NULL) 
     {
         pthread_rwlock_unlock(&g_domain_lock);
@@ -53,6 +52,7 @@ const char* domain_policy_match(const char* domain)
 
     DomainPolicy* iter = domain_hash_ptr[index];
 
+    // 해쉬 테이블 순환 비교
     while (iter)
     {
         if (iter->hash_cache == hash && strcmp(iter->domain, domain) == 0)

@@ -10,6 +10,7 @@
 #include <signal.h>
 #include <stdatomic.h>
 #include <time.h>
+#include <errno.h>
 
 /* 2. 패킷 캡처 관련 */ 
 #include <pcap.h>      
@@ -27,8 +28,10 @@
 /* 5. 데이터 베이스 관련 */
 #include <mysql/mysql.h>
 #include <regex.h>
-#include "structures.h"
 
 /* 6. logs/app_log 파일 작성 관련 */
 #include <time.h>
 #include "app_log.h"
+
+#include "engine_define.h"
+#include "structures.h"

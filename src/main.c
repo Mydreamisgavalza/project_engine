@@ -22,8 +22,6 @@ ThreadEntry thread_table[] = {
 
 #define THREAD_COUNT (sizeof(thread_table)/sizeof(thread_table[0]))
 
-#define MAX_POLICY_COUNT 100
-
 
 
 
@@ -65,12 +63,12 @@ int main()
 	{
 		if(pthread_create(&t_id[i], NULL, thread_table[i].func, NULL) != 0)
 		{
-			write_log("ERROR", "thread create failed, thread name :", thread_table[i].name);  
+			write_log("ERROR", "thread create failed, thread name : ", thread_table[i].name);  
 			return 1;
 		}
 		else
 		{
-			write_log("INFO", "thread create success, thread name :", thread_table[i].name);  
+			write_log("INFO", "thread create success, thread name : ", thread_table[i].name);  
 		}
 	}
 		

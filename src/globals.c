@@ -1,6 +1,10 @@
- #include "globals.h"
+#include "globals.h"
 
 
+atomic_ulong g_packet_total = 0;
+atomic_ulong g_packet_parsed = 0;
+atomic_ulong g_ai_log_count = 0;
+atomic_ulong g_block_log_count = 0;
 // 정책 포인터
 // 도메인 정책(해쉬구조체)
 DomainPolicy** domain_hash_ptr = NULL;
@@ -41,3 +45,11 @@ IndexQueue ai_req_q;
 
 
 
+void print_stats()
+{
+   
+    printf("total:%lu parsed:%lu ai:%lu block:%lu\n",
+            g_packet_total, g_packet_parsed, g_ai_log_count, g_block_log_count);
+ 
+
+}

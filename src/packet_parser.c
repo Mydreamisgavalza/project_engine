@@ -6,7 +6,7 @@
 * @brief http 메서드인지 찾기 위한 내부 함수
 * @param payload_ptr 패킷의 페이로드 시작 주소값
 * @param len 페이로드의 길이
-* @return 맞으면 1, 아니면 0
+* @return 맞으면 SUCCESS, 아니면 FAIL
 *
 */
 static int is_http_request(const uint8_t* payload_ptr, size_t len)
@@ -25,14 +25,14 @@ static int is_http_request(const uint8_t* payload_ptr, size_t len)
         // 배열의 i번째 인덱스의 길이
         size_t mlen = strlen(methods[i]);
 
-        // 길이가 일치하고 같으면 return 1
+        // 길이가 일치하고 같으면 성공
         if (len >= mlen && memcmp(payload_ptr, methods[i], mlen) == 0)
         {
-			return 1;
+			return SUCCESS;
         }
     }
 
-    return 0;
+    return FAIL;
 
 }
 
@@ -46,7 +46,7 @@ static int is_http_request(const uint8_t* payload_ptr, size_t len)
 * @param len 페이로드의 길이
 * @param src_ip 보내는 사람 ip
 * @param dst_port 도착지 의 포트번호 
-* @return 파싱에 성공(끝나면) 1 반환, 그외의 예외시 0 을 반환
+* @return 파싱에 성공(끝나면) SUCCESS 반환, 그외의 예외시 FAIL 을 반환
 *
 */
 int http_parse_request(const uint8_t* payload, size_t len,
@@ -55,7 +55,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     // 비어있는 값이 오거나 잘못된 길이면 0 반환
     if (!payload || !parsed_pkt || len < 16)
     {
-        return 0;
+        return FAIL;
     }
 
     // 구조체 초기화후 매개변수로 받아온 src_ip와 dst_port 세팅
@@ -66,7 +66,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     // http 메서드가 아닐경우 0 반환
     if (!is_http_request(payload, len))
     {
-        return 0;
+        return FAIL;
     }
     
     // 문자열 함수를 쓰기위한 복사 변수 생성
@@ -86,14 +86,14 @@ int http_parse_request(const uint8_t* payload, size_t len,
     const char* line_end = strstr(data, "\r\n");
     if (!line_end)
     {
-        return 0;
+        return FAIL;
     }
 
     // 요청 메서드 공백제거 ( 메서드는 끝에 공백이 무조건 있음 )
     const char* method_end = strchr(data, ' ');
     if (!method_end)
     {
-        return 0;
+        return FAIL;
     }
 
     // 메서드 길이 구하기
@@ -111,7 +111,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
     const char* uri_end = strchr(method_end + 1, ' ');
     if (!uri_end)
     {
-        return 0;
+        return FAIL;
     }
 
     char uri[MAX_URL_LEN];
@@ -155,7 +155,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
 
     if (!host)
     {
-        return 0;
+        return FAIL;
     }
 
     // :까지이동후 주소연산으로 다음으로 이동
@@ -163,7 +163,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
 
     if (!host)
     {
-        return 0;
+        return FAIL;
     }
     host++;
 
@@ -178,7 +178,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
 
     if(!host_end)
     {
-        return 0;
+        return FAIL;
     }
 
     // 도메인 처리 작업
@@ -218,5 +218,5 @@ int http_parse_request(const uint8_t* payload, size_t len,
                 uri);
     }
 
-    return 1;
+    return SUCCESS;
 }

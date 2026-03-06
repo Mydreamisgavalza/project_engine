@@ -59,7 +59,7 @@ void close_db(MYSQL* conn)
 * @brief 데이터베이스에 추가하는 함수
 * @param conn 데이터베이스에 연결된 핸들
 * @param sql 데이터베이스에 실행할 쿼리문
-* @return int 성공시 1, 실패시 0
+* @return int 성공시 SUCCESS, 실패시 FAIL
 *
 */
 int insert_db(MYSQL* conn, const char* sql)
@@ -67,9 +67,9 @@ int insert_db(MYSQL* conn, const char* sql)
     if (mysql_query(conn, sql))
     {  
 		write_log("ERROR", "insert_db() failed :", mysql_error(conn));
-        return 0;
+        return FAIL;
     }
-    return 1;
+    return SUCCESS;
 }
 
 

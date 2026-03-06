@@ -1,18 +1,6 @@
 #pragma once
 #include "common.h"
 
-#define MAX_DOMAIN_LEN 256
-#define MAX_POLICY_ID_LEN 32
-#define MAX_METHOD_LEN 8
-#define MAX_URL_LEN 2048
-#define MAX_QUERY_LEN 1024
-#define QUEUE_SIZE 1024
-#define MAX_REGEX_LEN 2048
-#define BUCKET_COUNT_LEN 256
-
-
-
-
 // 도메인 정책의 데이터를 저장할 해쉬 구조체
 typedef struct DomainPolicy{
     // 유해 도메인 정책
@@ -100,7 +88,6 @@ typedef struct {
 // fastapi결과 슬롯 -> 배열로 만들예정
 typedef struct FastApiRes {
     float confidence_score;   // DB NOT NULL
-    int api_status;           // 0=Fail , 1=OK
 } FastApiRes;
 
 

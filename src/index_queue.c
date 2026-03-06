@@ -1,8 +1,5 @@
 #include "index_queue.h"
 
-
-
-
 /** 
 * @brief 초기화용 함수
 * @param q 초기화 대상 큐

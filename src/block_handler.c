@@ -1,21 +1,44 @@
 #include "block_handler.h"
 
-#ifndef MAX_BLOCK_HTTP
-#define MAX_BLOCK_HTTP 8192
-#endif
-
+/** 
+* @brief 내부 파일에서만 사용할 체크섬 함수
+* @param data 체크섬을 계산할 데이터
+* @param len 데이터의 길이
+* @return uint16_t 16비트 값 반환
+*
+*/
 static uint16_t checksum16(const void *data, size_t len)
 {
-    const uint16_t *p = (const uint16_t *)data;
+    const uint16_t *ptr = (const uint16_t *)data;
     uint32_t sum = 0;
 
-    while (len > 1) { sum += *p++; len -= 2; }
-    if (len == 1)   { sum += *(const uint8_t *)p; }
+    while (len > 1) 
+    { 
+        sum += *ptr++; len -= 2; 
+    }
+    
+    if (len == 1)   
+    { 
+        sum += *(const uint8_t *)ptr; 
+    }
 
-    while (sum >> 16) sum = (sum & 0xFFFF) + (sum >> 16);
+    while (sum >> 16) 
+    {
+        sum = (sum & 0xFFFF) + (sum >> 16);
+    }
+
     return (uint16_t)(~sum);
 }
 
+/** 
+* @brief 내부 파일에서만 사용할 tcp 체크섬 계산하는 함수
+* @param ip_h IPv4 헤더
+* @param tcp_h TCP 헤더
+* @param payload TCP 데이터
+* @param payload_len TCP 데이터 길이
+* @return uint16_t 16비트 값 반환
+*
+*/
 static uint16_t tcp_checksum_strict(const struct ip *ip_h,
                                    const struct tcphdr *tcp_h,
                                    const uint8_t *payload, size_t payload_len)
@@ -28,33 +51,48 @@ static uint16_t tcp_checksum_strict(const struct ip *ip_h,
         uint16_t tcp_len;
     } ph;
 
-    ph.src = ip_h->ip_src.s_addr;  // network order 그대로 OK (바이트로 취급)
+    // 고정인 구성
+    ph.src = ip_h->ip_src.s_addr;  
     ph.dst = ip_h->ip_dst.s_addr;
     ph.zero = 0;
     ph.proto = IPPROTO_TCP;
     ph.tcp_len = htons((uint16_t)(sizeof(struct tcphdr) + payload_len));
 
-    // pseudo + tcp header + payload 를 연속 버퍼로 만들어 계산
-    uint8_t buf[sizeof(ph) + sizeof(struct tcphdr) + MAX_BLOCK_HTTP + 2]; // payload 최대치에 맞춰 조절
+    // 길이 계산
+    size_t ph_len = sizeof(ph);
+    size_t tcphdr_len = sizeof(struct tcphdr); 
+
+    // ph + tcp header + payload용 버퍼 만듬 +2 는 홀수 패딩용 여유자원
+    uint8_t buf[ph_len + tcphdr_len + MAX_BLOCK_HTTP + 2]; 
     size_t off = 0;
 
-    memcpy(buf + off, &ph, sizeof(ph));
-    off += sizeof(ph);
+    memcpy(buf + off, &ph, ph_len);
+    off += ph_len;
 
     // tcp header는 check=0인 상태여야 함!
-    memcpy(buf + off, tcp_h, sizeof(struct tcphdr));
-    off += sizeof(struct tcphdr);
+    memcpy(buf + off, tcp_h, tcphdr_len);
+    off += tcphdr_len;
 
-    memcpy(buf + off, payload, payload_len); off += payload_len;
+    memcpy(buf + off, payload, payload_len); 
+    off += payload_len;
 
-    // payload 길이가 홀수면 0 패딩(체크섬 규칙)
-    if (off & 1) buf[off++] = 0;
+    // payload 길이가 홀수면 0 패딩 ( 체크섬 규칙 )
+    if (off & 1) 
+    {
+        buf[off++] = 0;
+    }
 
     return checksum16(buf, off);
 }
 
 
-
+/** 
+* @brief 내부 파일에서만 tcp페이로드 길이 계산 하는 함수
+* @param ip_h IPv4 헤더
+* @param tcp_h TCP 헤더
+* @return size_t 성공시 길이 반환, 실패 시 FAIL
+*
+*/
 static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *tcp_h)
 {
     size_t ip_hdr_len = (size_t)ip_h->ip_hl * 4;
@@ -62,14 +100,23 @@ static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *t
     size_t ip_total_len = (size_t)ntohs(ip_h->ip_len);
 
     if (ip_total_len < ip_hdr_len + tcp_hdr_len)
-        return 0;
+        return FAIL;
 
     return ip_total_len - ip_hdr_len - tcp_hdr_len;
 }
 
+
+
+/** 
+* @brief 파일내부에서만 사용 할 TCP의 대신 보낼 ACK 구하기
+* @param tcp_h TCP 헤더
+* @param payload_len 페이로드 길이
+* @return uint32_t 성공 시 해당 ACK, 실패 시 FAIL
+*
+*/
 static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
 {
-    // payload + (SYN?1:0) + (FIN?1:0)
+    // TCP 규칙 : SYN, FIN 있을시 1 증가
     uint32_t adv = (uint32_t)payload_len;
 
     if (tcp_h->th_flags & TH_SYN)
@@ -80,43 +127,66 @@ static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
     return adv;
 }
 
+
+/** 
+* @brief 파일 내부에서만 사용할 서버에 rst패킷 보내는 함수
+* @param ip_h IP 헤더
+* @param tcp_h TCP 헤더
+* @param ifname 인터페이스 명
+* @return int 성공 시 SUCCESS, 실패 시 FAIL
+*
+*/
 static int send_rst_to_server_raw(const struct ip *ip_h,
                                   const struct tcphdr *tcp_h,
                                   const char *ifname)
 {
-    if (!ip_h || !tcp_h || !ifname) return -1;
+    // NULL 일 경우 즉시 리턴
+    if (!ip_h || !tcp_h || !ifname) 
+    {
+        return FAIL;
+    }
 
     // 요청 payload 길이(SEQ 계산용)
     size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
     uint32_t ack_adv = calc_ack_advance(tcp_h, req_payload_len);
 
-    // RAW 소켓: TCP로 열기 (중요)
+    // RAW 소켓 : TCP로 열기
     int s = socket(AF_INET, SOCK_RAW, IPPROTO_TCP);
-    if (s < 0) { perror("socket(IPPROTO_TCP)"); return -1; }
+    if (s < 0) 
+    { 
+        write_log("ERROR", "socket(IPPROTO_TCP) failed:", strerror(errno)); 
+        return FAIL; 
+    }
 
     int on = 1;
-    if (setsockopt(s, IPPROTO_IP, IP_HDRINCL, &on, sizeof(on)) < 0) {
-        perror("setsockopt(IP_HDRINCL)");
-        close(s); return -1;
+    // 내가 만든 IP 헤더를 보내기 위한 세팅
+    if (setsockopt(s, IPPROTO_IP, IP_HDRINCL, &on, sizeof(on)) < 0) 
+    {
+        write_log("ERROR", " setsockopt(IP_HDRINCL) failed:", strerror(errno));
+        close(s); 
+        return FAIL;
     }
 
+    // 특정 인터페이스로 보내기 위한 세팅
     if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname,
-                   (socklen_t)strlen(ifname) + 1) < 0) {
-        perror("setsockopt(SO_BINDTODEVICE)");
-        close(s); return -1;
+                   (socklen_t)strlen(ifname) + 1) < 0) 
+    {
+        write_log("ERROR", " setsockopt(SO_BINDTODEVICE) failed:", strerror(errno));
+        close(s); 
+        return FAIL;
     }
 
-    // TCP 헤더 (클라이언트 -> 서버 방향 그대로, RST|ACK)
+    // TCP 헤더 ( 클라이언트 -> 서버 방향 그대로, RST|ACK )
     struct tcphdr th;
     memset(&th, 0, sizeof(th));
-    th.th_sport = tcp_h->th_sport;   // 클라 포트
-    th.th_dport = tcp_h->th_dport;   // 서버 80
+    th.th_sport = tcp_h->th_sport;   
+    th.th_dport = tcp_h->th_dport;   
 
-    // ★ 핵심: "클라가 다음에 보낼 SEQ"로 맞추기
+    // 클라가 다음에 보낼 SEQ 로 맞추기
     // tcp_h->th_seq + (요청 payload + SYN/FIN 소비분)
     th.th_seq = htonl(ntohl(tcp_h->th_seq) + ack_adv);
 
-    // ★ ACK는 "서버가 다음에 보낼 SEQ" = tcp_h->th_ack 그대로
+    // ACK는 서버가 다음에 보낼 SEQ = tcp_h->th_ack 그대로
     th.th_ack = tcp_h->th_ack;
 
     th.th_off = 5;
@@ -124,7 +194,7 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
     th.th_win = htons(0);
     th.th_sum = 0;
 
-    // IP 헤더 (클라 -> 서버 방향 그대로)
+    // IP 헤더 ( 클라 -> 서버 방향 그대로 )
     struct ip iph;
     memset(&iph, 0, sizeof(iph));
     iph.ip_v = 4;
@@ -160,103 +230,45 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
     inet_ntop(AF_INET, &iph.ip_src, s_src, sizeof(s_src));
     inet_ntop(AF_INET, &iph.ip_dst, s_dst, sizeof(s_dst));
 
-  
-
 
     int rc = sendto(s, pkt, sizeof(pkt), 0, (struct sockaddr *)&sin, sizeof(sin));
-    if (rc < 0) { perror("sendto(RST->server)"); close(s); return -1; }
-
-    close(s);
-    return 0;
-}
-
-static int send_rst_to_client_raw(const struct ip *ip_h,
-                                  const struct tcphdr *tcp_h,
-                                  const char *ifname)
-{
-    if (!ip_h || !tcp_h || !ifname) return -1;
-
-    int s = socket(AF_INET, SOCK_RAW, IPPROTO_TCP);
-    if (s < 0) { perror("socket(IPPROTO_TCP)"); return -1; }
-
-    int on = 1;
-    if (setsockopt(s, IPPROTO_IP, IP_HDRINCL, &on, sizeof(on)) < 0) {
-        perror("setsockopt(IP_HDRINCL)");
-        close(s); return -1;
-    }
-    if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname,
-                   (socklen_t)strlen(ifname) + 1) < 0) {
-        perror("setsockopt(SO_BINDTODEVICE)");
-        close(s); return -1;
+    if (rc < 0) 
+    { 
+        write_log("ERROR", "sendto failed:", strerror(errno));
+        close(s); 
+        return FAIL; 
     }
 
-    // ★ 서버 -> 클라 방향으로 RST|ACK (서버 스푸핑)
-    struct tcphdr th;
-    memset(&th, 0, sizeof(th));
-    th.th_sport = tcp_h->th_dport;   // 80
-    th.th_dport = tcp_h->th_sport;   // 클라 ephemeral
-
-    // 서버가 다음에 보낼 seq = tcp_h->th_ack (클라가 기대하는 서버 next seq)
-    th.th_seq = tcp_h->th_ack;
-
-    // 서버 ACK = 클라 seq + payload 소비분
-    size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
-    uint32_t ack_adv = calc_ack_advance(tcp_h, req_payload_len);
-    th.th_ack = htonl(ntohl(tcp_h->th_seq) + ack_adv);
-
-    th.th_off = 5;
-    th.th_flags = TH_RST | TH_ACK;
-    th.th_win = htons(0);
-    th.th_sum = 0;
-
-    // IP: 서버 -> 클라 (서버 스푸핑)
-    struct ip iph;
-    memset(&iph, 0, sizeof(iph));
-    iph.ip_v = 4;
-    iph.ip_hl = 5;
-    iph.ip_tos = 0;
-    iph.ip_id = htons((uint16_t)(rand() & 0xFFFF));
-    iph.ip_off = htons(0);
-    iph.ip_ttl = 64;
-    iph.ip_p = IPPROTO_TCP;
-
-    iph.ip_src = ip_h->ip_dst;   // 서버 IP
-    iph.ip_dst = ip_h->ip_src;   // 클라 IP
-
-    iph.ip_len = htons((uint16_t)(sizeof(struct ip) + sizeof(struct tcphdr)));
-    iph.ip_sum = 0;
-    iph.ip_sum = checksum16(&iph, sizeof(struct ip));
-
-    th.th_sum = 0;
-    th.th_sum = tcp_checksum_strict(&iph, &th, NULL, 0);
-
-    uint8_t pkt[sizeof(struct ip) + sizeof(struct tcphdr)];
-    memcpy(pkt, &iph, sizeof(iph));
-    memcpy(pkt + sizeof(iph), &th, sizeof(th));
-
-    struct sockaddr_in sin;
-    memset(&sin, 0, sizeof(sin));
-    sin.sin_family = AF_INET;
-    sin.sin_addr = iph.ip_dst;   // 목적지=클라
-
-    int rc = sendto(s, pkt, sizeof(pkt), 0, (struct sockaddr *)&sin, sizeof(sin));
-    if (rc < 0) { perror("sendto(RST->client)"); close(s); return -1; }
-
     close(s);
-    return 0;
+    return SUCCESS;
 }
 
+
+
+/** 
+* @brief 파일 내부에서 TCP 페이로드를 잘라서 보내기 위한 함수
+* @param base_iph IP 헤더
+* @param base_th TCP 헤더
+* @param data 전송 할 데이터
+* @param data_len 전송 할 데이터의 길이
+* @param dst 목적지 IP
+* @param chunk_size 한번에 보낼 사이즈
+* @return int 성공 시 SUCCESS, 실패 시 FAIL
+*
+*/
 static int send_tcp_data_chunked(int s,
                                  const struct ip *base_iph,
                                  const struct tcphdr *base_th,
-                                 const uint8_t *data, size_t data_len,
+                                 const uint8_t *data, 
+                                 size_t data_len,
                                  struct sockaddr_in *dst,
                                  size_t chunk_size)
 {
-    uint8_t pkt[1600]; // MTU 근처로 작게 유지
+    uint8_t pkt[1600]; 
     size_t sent = 0;
     uint32_t seq0 = ntohl(base_th->th_seq);
 
+    // 반복문을 돌며 끝까지 보내기
     while (sent < data_len) {
         size_t n = data_len - sent;
         if (n > chunk_size) n = chunk_size;
@@ -280,21 +292,33 @@ static int send_tcp_data_chunked(int s,
         memcpy(pkt + sizeof(iph) + sizeof(th), data + sent, n);
 
         if (sendto(s, pkt, total_len, 0, (struct sockaddr *)dst, sizeof(*dst)) < 0) {
-            perror("sendto(chunk)");
-            return -1;
+            write_log("ERROR", "sendto failed:", strerror(errno));
+            return FAIL;
         }
         sent += n;
     }
-    return 0;
+    return SUCCESS;
 }
 
+
+/** 
+* @brief 파일 내부에서 TCP 페이로드를 잘라서 보내기 위한 함수
+* @param ip_h IP 헤더
+* @param tcp_h TCP 헤더
+* @param ifname 인터페이스명
+* @param url url주소
+* @return int 성공 시 SUCCESS, 실패 시 FAIL
+*
+*/
 int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const char *ifname, const char* url)
 {
+    // NULL일 시 리턴
     if (!ip_h || !tcp_h || !ifname)
-        return -1;
+        return FAIL;
 
-    send_rst_to_server_raw(ip_h, tcp_h, ifname);
-    // send_rst_to_client_raw(ip_h, tcp_h, ifname);
+    // 실패 시 리턴
+    if (!send_rst_to_server_raw(ip_h, tcp_h, ifname))
+        return FAIL;
     
     // 0) 요청 payload 길이(ACK 계산용)
     size_t req_payload_len = calc_tcp_payload_len(ip_h, tcp_h);
@@ -304,29 +328,24 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     int s = socket(AF_INET, SOCK_RAW, IPPROTO_TCP);
     if (s < 0)
     {
-        perror("socket(AF_INET,SOCK_RAW,IPPROTO_TCP)");
-        return -1;
+        write_log("ERROR", "socket(AF_INET, SOCK_RAW, IPPROTO_TCP):", strerror(errno));
+        return FAIL;
     }
 
     int on = 1;
     if (setsockopt(s, IPPROTO_IP, IP_HDRINCL, &on, sizeof(on)) < 0)
     {
-        perror("setsockopt(IP_HDRINCL)");
+        write_log("ERROR", "setsockopt(IP_HDRINCL):", strerror(errno));
         close(s);
-        return -1;
+        return FAIL;
     }
 
-    // if (setsockopt(s, SOL_SOCKET, SO_BINDTODEVICE, ifname, (socklen_t)strlen(ifname) + 1) < 0)
-    // {
-    //     perror("setsockopt(SO_BINDTODEVICE)");
-    //     close(s);
-    //     return -1;
-    // }
-
+    
     // 2) 차단 HTTP payload 만들기
     char body[MAX_BLOCK_HTTP];
     char block_http[MAX_BLOCK_HTTP];
 
+    // 페이지에 쓸 시간 구하기
     char timebuf[32];
     time_t t = time(NULL);
     struct tm tmv;
@@ -435,6 +454,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     "</html>",
     safe_url, timebuf);
 
+
     int block_http_len = snprintf(block_http, sizeof(block_http),
     "HTTP/1.1 200 OK\r\n"
     "Content-Type: text/html; charset=utf-8\r\n"
@@ -463,7 +483,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     th.th_off = 5;
     th.th_flags = TH_ACK | TH_PUSH;
 
-    // 윈도우는 복사해도 되지만, 안정적으로 고정값도 OK
+    // 윈도우는 복사해도 되지만, 안정적으로 고정값
     // th.th_win = tcp_h->th_win;
     th.th_win = htons(65535);
 
@@ -491,9 +511,9 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     size_t total_len = sizeof(struct ip) + sizeof(struct tcphdr) + (size_t)block_http_len;
     if (total_len > sizeof(pkt))
     {
-        fprintf(stderr, "packet too large\n");
+        write_log("ERROR", "packet_large:", strerror(errno));
         close(s);
-        return -1;
+        return FAIL;
     }
 
     iph.ip_len = htons((uint16_t)total_len);
@@ -503,12 +523,9 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
 
     // 5) TCP checksum
     th.th_sum = 0;
-  
 
-    // 6) 패킷 조립
-   
 
-    // 7) sendto 목적지: 클라이언트 IP
+    // 6) sendto 목적지: 클라이언트 IP
     struct sockaddr_in sin;
     memset(&sin, 0, sizeof(sin));
     sin.sin_family = AF_INET;
@@ -518,7 +535,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
                           (const uint8_t *)block_http, (size_t)block_http_len,
                           &sin, 1400) < 0) {
         close(s);
-        return -1;
+        return FAIL;
     }
     struct tcphdr fin_th = th;
     fin_th.th_flags = TH_ACK | TH_FIN;
@@ -544,6 +561,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     sendto(s, fin_pkt,
         sizeof(struct ip) + sizeof(struct tcphdr),
         0, (struct sockaddr *)&sin, sizeof(sin));
-        close(s);
-    return 0;
+        
+    close(s);
+    return FAIL;
 }
