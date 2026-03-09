@@ -226,11 +226,6 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
     sin.sin_family = AF_INET;
     sin.sin_addr = iph.ip_dst;
 
-    char s_src[INET_ADDRSTRLEN], s_dst[INET_ADDRSTRLEN];
-    inet_ntop(AF_INET, &iph.ip_src, s_src, sizeof(s_src));
-    inet_ntop(AF_INET, &iph.ip_dst, s_dst, sizeof(s_dst));
-
-
     int rc = sendto(s, pkt, sizeof(pkt), 0, (struct sockaddr *)&sin, sizeof(sin));
     if (rc < 0) 
     { 
@@ -317,7 +312,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
         return FAIL;
 
     // 실패 시 리턴
-    if (!send_rst_to_server_raw(ip_h, tcp_h, ifname))
+    if (send_rst_to_server_raw(ip_h, tcp_h, ifname) != SUCCESS)
         return FAIL;
     
     // 0) 요청 payload 길이(ACK 계산용)
@@ -454,6 +449,13 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     "</html>",
     safe_url, timebuf);
 
+    if (body_len < 0 || (size_t)body_len >= sizeof(body))
+    {
+        write_log("ERROR", "snprintf(body) failed or truncated:", "");
+        close(s);
+        return FAIL;
+    }
+
 
     int block_http_len = snprintf(block_http, sizeof(block_http),
     "HTTP/1.1 200 OK\r\n"
@@ -464,7 +466,12 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     "%s",
     body_len, body);
 
-
+    if (block_http_len < 0 || (size_t)block_http_len >= sizeof(block_http))
+    {
+        write_log("ERROR", "snprintf(block_http) failed or truncated:", "");
+        close(s);
+        return FAIL;
+    }
 
 
     // 3) TCP 헤더 (응답: src/dst swap)
@@ -507,14 +514,9 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
     iph.ip_src = ip_h->ip_dst;
     iph.ip_dst = ip_h->ip_src;
 
-    uint8_t pkt[10000];
+   
     size_t total_len = sizeof(struct ip) + sizeof(struct tcphdr) + (size_t)block_http_len;
-    if (total_len > sizeof(pkt))
-    {
-        write_log("ERROR", "packet_large:", strerror(errno));
-        close(s);
-        return FAIL;
-    }
+    
 
     iph.ip_len = htons((uint16_t)total_len);
 
@@ -563,5 +565,5 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
         0, (struct sockaddr *)&sin, sizeof(sin));
         
     close(s);
-    return FAIL;
+    return SUCCESS;
 }

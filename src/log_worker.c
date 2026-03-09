@@ -220,21 +220,20 @@ void* log_worker(void* arg)
     while(1) 
     {
         int packed = queue_pop(&log_work_q);
-        print_stats();
-
+        
         // 패킹되있는 버전 언패킹 과정
         int type = UNPACK_TYPE(packed);
         int idx = UNPACK_IDX(packed);
-
+        
         
         if (type == LOG_BLOCK)
         {
             g_block_log_count++;
             if(!insert_integrated(integrated_stmt, &block_arr[idx]))
             {
-				write_log("ERROR", "insert_integrated() failed", "");
+                write_log("ERROR", "insert_integrated() failed", "");
             }
-
+            
             queue_push(&free_block_idx_q, idx);
         }
         else if(type == LOG_AI)
@@ -242,7 +241,7 @@ void* log_worker(void* arg)
             g_ai_log_count++;
             if(!insert_ai(ai_stmt, &req_arr[idx], &res_arr[idx]))
             {
-				write_log("ERROR", "insert_ai() failed", "");
+                write_log("ERROR", "insert_ai() failed", "");
             }
             queue_push(&free_ai_idx_q, idx);
         }
@@ -251,6 +250,8 @@ void* log_worker(void* arg)
             // TODO : 다른타입예외처리
             continue;
         }
+        
+        print_stats();
     }
     
 

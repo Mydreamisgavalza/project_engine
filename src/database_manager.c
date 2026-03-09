@@ -22,7 +22,7 @@ MYSQL* connect_db(void)
 
     if (!mysql_real_connect(
         conn
-        , "192.168.1.43"
+        , "192.168.100.25"
         , "ktech"
         , "ktech!@#$"
         , "SecurityAdmin"

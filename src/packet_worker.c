@@ -46,7 +46,7 @@ void *packet_worker(void *arg)
     int ret = pcap_activate(handle);
 	
     // BRF설정 패킷 캡처 필터
-    if (pcap_compile(handle, &fp, "tcp port 80", 0, PCAP_NETMASK_UNKNOWN) != 0)
+    if (pcap_compile(handle, &fp, "tcp dst port 80", 0, PCAP_NETMASK_UNKNOWN) != 0)
     {
         write_log("ERROR", "pcap_compile() failed :", pcap_geterr(handle));
 		return NULL;
@@ -76,7 +76,7 @@ static void packet_handler(u_char *user,
                            const struct pcap_pkthdr *pkthdr,
                            const u_char *packet)
 {
-    g_packet_total++;
+    
     // Ethernet Header 부분
     const struct ether_header *ether_h = (struct ether_header *)packet;
 

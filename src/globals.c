@@ -47,9 +47,16 @@ IndexQueue ai_req_q;
 
 void print_stats()
 {
-   
-    printf("total:%lu parsed:%lu ai:%lu block:%lu\n",
-            g_packet_total, g_packet_parsed, g_ai_log_count, g_block_log_count);
+    char msg1[64];
+    char msg2[64];
+
+    snprintf(msg1, sizeof(msg1), "parsed=%d", g_packet_parsed);
+    snprintf(msg2, sizeof(msg2), "ai=%d block=%d",
+             g_ai_log_count, g_block_log_count);
+
+    write_log("INFO", msg1, msg2);
+  
+           
  
 
 }

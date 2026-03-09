@@ -22,13 +22,11 @@ static void handle_client(int fd)
     // Django가 "reload\n" 보내면 리로드
     if (strncmp(buf, "reload", 6) == 0)
     {
-        printf("[ENGINE] Got signal: %s", buf);
         policy_load_or_reload();    
     }
     // Django가 "recheck_errors\n" 보내면 fastapi체크
     else if(strncmp(buf, "recheck_errors", 14) == 0)
     {
-        printf("[ENGINE] Got signal: %s", buf);
         fastapi_recheck();
     }
 }
