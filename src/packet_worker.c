@@ -126,17 +126,20 @@ static void packet_handler(u_char *user,
 
         // 테스트 용 구조체 찍기, 정보를 보기 위해 ( 삭제 예정 )
         
+        char content[MAX_REGEX_LEN];
 
         // 정책 비교 작업 ( 정책 id 가 있을 경우 차단 페이지 반환 및 로그 작성, 없을 시 fastapi요청)
-        const char *p_id = domain_policy_match(parsed_pkt.domain);
-
+        const char *p_name = domain_policy_match(parsed_pkt.domain, content);
+        char *p_type = "DOMAIN";
     
-        if (!p_id)  
+        if (!p_name)  
         {
-            p_id = regex_policy_match(parsed_pkt.url);
+            p_name = regex_policy_match(parsed_pkt.url, content);
+            p_type = "REGEX";
+
         }
         // 정책 id가 있을 경우
-        if (p_id)
+        if (p_name)
         {   
         
             // 차단 페이지 반환 함수 호출
@@ -150,21 +153,27 @@ static void packet_handler(u_char *user,
 
             block_arr[idx].dst_port = parsed_pkt.dst_port;
             
-            strncpy(block_arr[idx].policy_id, p_id, sizeof(block_arr[idx].policy_id) - 1);
-            block_arr[idx].policy_id[sizeof(block_arr[idx].policy_id) - 1] = '\0';
+            strncpy(block_arr[idx].policy_name, p_name, MAX_POLICY_NAME_LEN - 1);
+            block_arr[idx].policy_name[MAX_POLICY_NAME_LEN - 1] = '\0';
 
-            strncpy(block_arr[idx].http_method, parsed_pkt.method, sizeof(block_arr[idx].http_method) - 1);
-            block_arr[idx].http_method[sizeof(block_arr[idx].http_method) - 1] = '\0';
+            strncpy(block_arr[idx].policy_type, p_type, MAX_POLICY_TYPE_LEN - 1);
+            block_arr[idx].policy_type[MAX_POLICY_TYPE_LEN - 1] = '\0';
 
-            strncpy(block_arr[idx].domain, parsed_pkt.domain, sizeof(block_arr[idx].domain) - 1);
-            block_arr[idx].domain[sizeof(block_arr[idx].domain) - 1] = '\0';
+            strncpy(block_arr[idx].content, content, MAX_REGEX_LEN - 1);
+            block_arr[idx].content[MAX_REGEX_LEN - 1] = '\0';
 
-            strncpy(block_arr[idx].request_url, parsed_pkt.url, sizeof(block_arr[idx].request_url) - 1);
-            block_arr[idx].request_url[sizeof(block_arr[idx].request_url) - 1] = '\0';
+            strncpy(block_arr[idx].http_method, parsed_pkt.method, MAX_METHOD_LEN - 1);
+            block_arr[idx].http_method[MAX_METHOD_LEN - 1] = '\0';
 
-            strncpy(block_arr[idx].query_string,  parsed_pkt.query, sizeof(block_arr[idx].query_string) - 1);
-            block_arr[idx].query_string[sizeof(block_arr[idx].query_string) - 1] = '\0';
+            strncpy(block_arr[idx].domain, parsed_pkt.domain, MAX_DOMAIN_LEN - 1);
+            block_arr[idx].domain[MAX_DOMAIN_LEN - 1] = '\0';
 
+            strncpy(block_arr[idx].request_url, parsed_pkt.url, MAX_URL_LEN - 1);
+            block_arr[idx].request_url[MAX_URL_LEN - 1] = '\0';
+
+            strncpy(block_arr[idx].query_string,  parsed_pkt.query, MAX_QUERY_LEN - 1);
+            block_arr[idx].query_string[MAX_QUERY_LEN - 1] = '\0';
+        
             queue_push(&log_work_q, PACK_LOG(LOG_BLOCK, idx));
         }
         else 

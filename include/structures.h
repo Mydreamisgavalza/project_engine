@@ -5,8 +5,8 @@
 typedef struct DomainPolicy{
     // 유해 도메인 정책
     char domain[MAX_DOMAIN_LEN];
-    // policy_table에 도메인 주소에 해당하는 policy_id
-    char policy_id[MAX_POLICY_ID_LEN];
+    // policy_table에 도메인 주소에 해당하는 MAX_POLICY_NAME_LEN
+    char policy_name[MAX_POLICY_NAME_LEN];
     // strcmp를 최소화 하기위한 hash값 (p_next로 이동하면서 domain이 아닌 hash_cache로 비교 -> 일치하면 도메인으로 최종 strcmp한번만)
     uint64_t hash_cache;
     // 다음 노드를 가르킬 포인터 주소
@@ -21,12 +21,9 @@ typedef struct DomainPolicy{
 // 정규표현식 정책의 데이터를 저장할 구조체 -> 배열로 만들예정
 typedef struct RegexPolicy {
     char pattern[MAX_REGEX_LEN];   
-    char policy_id[MAX_POLICY_ID_LEN];
+    char policy_name[MAX_POLICY_NAME_LEN];
     regex_t compiled;
 } RegexPolicy;
-
-
-
 
 
 
@@ -36,8 +33,12 @@ typedef struct DetectionLog {
     uint32_t client_ip;
     // 도착지 포트번호
     uint32_t dst_port;
-    // policy_table에 도메인 주소에 해당하는 policy_id
-    char policy_id[MAX_POLICY_ID_LEN];
+    // policy_table에 도메인 주소에 해당하는 MAX_POLICY_NAME_LEN
+    char policy_name[MAX_POLICY_NAME_LEN];
+    // policy_type
+    char policy_type[MAX_POLICY_TYPE_LEN];
+    // content
+    char content[MAX_REGEX_LEN];
     // 요청 메서드
     char http_method[MAX_METHOD_LEN];
     // 차단된 도메인 주소

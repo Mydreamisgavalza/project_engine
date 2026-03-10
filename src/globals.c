@@ -55,8 +55,5 @@ void print_stats()
              g_ai_log_count, g_block_log_count);
 
     write_log("INFO", msg1, msg2);
-  
-           
- 
 
 }

@@ -39,7 +39,7 @@ static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
 */
 static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 {
-    MYSQL_BIND bind[7];
+    MYSQL_BIND bind[9];
     memset(bind, 0, sizeof(bind));
 
     char ip_str[INET_ADDRSTRLEN];
@@ -55,7 +55,9 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
     unsigned long ip_len          = strlen(ip_str);
     unsigned long request_url_len = strlen(log->request_url);
     unsigned long domain_len      = strlen(log->domain);
-    unsigned long policy_id_len   = strlen(log->policy_id);
+    unsigned long policy_name_len = strlen(log->policy_name);
+    unsigned long policy_type_len = strlen(log->policy_type);
+    unsigned long content_len     = strlen(log->content);
     unsigned long method_len      = strlen(log->http_method);
     unsigned long query_len       = strlen(log->query_string);
     
@@ -77,28 +79,38 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
     bind[2].buffer_length = domain_len;
     bind[2].length        = &domain_len;
 
-    
     bind[3].buffer_type   = MYSQL_TYPE_STRING;
-    bind[3].buffer        = log->policy_id;
-    bind[3].buffer_length = policy_id_len;
-    bind[3].length        = &policy_id_len;
+    bind[3].buffer        = log->content;
+    bind[3].buffer_length = content_len;
+    bind[3].length        = &content_len;
 
- 
+    
     bind[4].buffer_type   = MYSQL_TYPE_STRING;
-    bind[4].buffer        = log->http_method;
-    bind[4].buffer_length = method_len;
-    bind[4].length        = &method_len;
+    bind[4].buffer        = log->policy_name;
+    bind[4].buffer_length = policy_name_len;
+    bind[4].length        = &policy_name_len;
+
+    bind[5].buffer_type   = MYSQL_TYPE_STRING;
+    bind[5].buffer        = log->policy_type;
+    bind[5].buffer_length = policy_type_len;
+    bind[5].length        = &policy_type_len;
 
  
-    bind[5].buffer_type = MYSQL_TYPE_LONG;
-    bind[5].buffer      = &log->dst_port;
-    bind[5].is_unsigned = 1;
+    bind[6].buffer_type   = MYSQL_TYPE_STRING;
+    bind[6].buffer        = log->http_method;
+    bind[6].buffer_length = method_len;
+    bind[6].length        = &method_len;
+
+ 
+    bind[7].buffer_type = MYSQL_TYPE_LONG;
+    bind[7].buffer      = &log->dst_port;
+    bind[7].is_unsigned = 1;
 
    
-    bind[6].buffer_type   = MYSQL_TYPE_STRING;
-    bind[6].buffer        = log->query_string;
-    bind[6].buffer_length = query_len;
-    bind[6].length        = &query_len;
+    bind[8].buffer_type   = MYSQL_TYPE_STRING;
+    bind[8].buffer        = log->query_string;
+    bind[8].buffer_length = query_len;
+    bind[8].length        = &query_len;
 
     if (mysql_stmt_reset(stmt) != 0)
     {
@@ -185,8 +197,8 @@ void* log_worker(void* arg)
     // intergrated_detection_logs 테이블 추가에 필요한 쿼리문
     const char* integrated_sql = 
         "insert into integrated_detection_logs "
-        "(client_ip, request_url, domain, policy_id, http_method, dst_port, query_string) "
-        "values (?, ?, ?, ?, ?, ?, ?)";
+        "(client_ip, request_url, domain, content, policy_name, policy_type, http_method, dst_port, query_string) "
+        "values (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     // ai_analysis_result 테이블 추가에 필요한 쿼리문
     const char* ai_sql =
@@ -251,7 +263,7 @@ void* log_worker(void* arg)
             continue;
         }
         
-        print_stats();
+        //print_stats();
     }
     
 

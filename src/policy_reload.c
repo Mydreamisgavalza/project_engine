@@ -5,12 +5,12 @@
 * @param table 도메인 정책 해쉬 테이블
 * @param bucket_count 해쉬값을 넣을 배열의 갯수
 * @param domain 도메인 주소
-* @param policy_id 정책 아이디
+* @param policy_name 정책 아이디
 * @return int 성공 시 SUCCESS, 실패 시 FAIL 
 *
 */
 static int domain_hash_insert_to(DomainPolicy** table, size_t bucket_count,
-                                    const char* domain, const char* policy_id)
+                                    const char* domain, const char* policy_name)
 {   
     // 해쉬 값 추출
     uint64_t hash = domain_hash_calc(domain);
@@ -26,8 +26,8 @@ static int domain_hash_insert_to(DomainPolicy** table, size_t bucket_count,
     strncpy(node->domain, domain, MAX_DOMAIN_LEN - 1);
     node->domain[MAX_DOMAIN_LEN - 1] = '\0';
 
-    strncpy(node->policy_id, policy_id, MAX_POLICY_ID_LEN - 1);
-    node->policy_id[MAX_POLICY_ID_LEN - 1] = '\0';
+    strncpy(node->policy_name, policy_name, MAX_POLICY_NAME_LEN - 1);
+    node->policy_name[MAX_POLICY_NAME_LEN - 1] = '\0';
 
     node->hash_cache = hash;
 
@@ -54,7 +54,7 @@ static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_coun
 
     // 정규표현식의 값과 아이디를 뽑아오는 함수 ( 실제 적용 중인 정책 )
     MYSQL_RES* res = select_db(conn, 
-        "select content, policy_id from policy where policy_type = 'REGEX' and is_deleted = False and handling_type = 'block' and is_active = True");
+        "select content, policy_name from policy where policy_type = 'REGEX' and handling_type = 'block' and is_active = True");
     
     if (!res)
     {
@@ -98,8 +98,8 @@ static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_coun
         }
         if (row[1]) 
         {
-            strncpy(arr[idx].policy_id, row[1], MAX_POLICY_ID_LEN - 1);
-            arr[idx].policy_id[MAX_POLICY_ID_LEN - 1] = '\0';
+            strncpy(arr[idx].policy_name, row[1], MAX_POLICY_NAME_LEN - 1);
+            arr[idx].policy_name[MAX_POLICY_NAME_LEN - 1] = '\0';
         } 
 
         if (regcomp(&arr[idx].compiled, arr[idx].pattern, REG_EXTENDED) != 0)
@@ -149,9 +149,9 @@ static int build_domain_from_db(MYSQL* conn, DomainPolicy*** out_table, size_t* 
 		table[i] = NULL;
 	}
 
-    // 정책 테이블로 부터 도메인값과 아이드 추출 ( 적용 중인 정책 )
+    // 정책 테이블로 부터 도메인값과 필요한 정책( 로그 기록 테이블에 써질 ) 추출 ( 적용 중인 정책 )
     MYSQL_RES* res = select_db(conn,
-        "SELECT content, policy_id FROM policy WHERE policy_type='DOMAIN' and is_deleted = False and handling_type = 'block' and is_active = True");
+        "SELECT content, policy_name FROM policy WHERE policy_type='DOMAIN' and handling_type = 'block' and is_active = True");
     
     if (!res) 
 	{   

@@ -24,10 +24,10 @@ uint64_t domain_hash_calc(const char* str)
 /** 
 * @brief 도메인정책 비교 함수 
 * @param domain 패킷캡쳐된 도메인주소
-* @return 일치하면 해당하는 포인터(policy_id) 없으면 NULL
+* @return 일치하면 해당하는 포인터(policy_name) 없으면 NULL
 *
 */
-const char* domain_policy_match(const char* domain)
+const char* domain_policy_match(const char* domain, char* content)
 {
     // NULL 일 시 즉시 리턴
     if (!domain)
@@ -57,7 +57,9 @@ const char* domain_policy_match(const char* domain)
     {
         if (iter->hash_cache == hash && strcmp(iter->domain, domain) == 0)
         {
-            result = iter->policy_id;
+            result = iter->policy_name;
+            strncpy(content, iter->domain, MAX_REGEX_LEN - 1);
+            content[MAX_REGEX_LEN - 1] = '\0';
             break;
         }
         iter = iter->p_next;
