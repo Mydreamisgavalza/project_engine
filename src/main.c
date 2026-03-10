@@ -45,7 +45,18 @@ static void init_queues_and_slots(void)
 }
 
 
-
+/**
+ * @mainpage detection_engine
+ *
+ * detection_engine 프로젝트 설명
+ *
+ * - 패킷 캡처
+ * - HTTP 파싱
+ * - 정책 검사
+ * - AI 분석
+ * - 차단 처리
+ *
+ */
 int main()
 {
 
