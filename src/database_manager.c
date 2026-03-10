@@ -99,6 +99,13 @@ MYSQL_RES* select_db(MYSQL* conn, const char* sql)
 }
 
 
+/** 
+* @brief 데이터테이스 테이블의 데이터 삭제용 함수
+* @param conn 데이터베이스에 연결된 핸들
+* @param sql 데이터베이스에 실행할 쿼리문
+* @return 성공 시 결과, 실패시 NULL
+*
+*/
 int delete_db(MYSQL* conn, const char* sql)
 {
     if (mysql_query(conn, sql))

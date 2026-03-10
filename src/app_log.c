@@ -1,5 +1,13 @@
 #include "app_log.h"
 
+/** 
+* @brief 로그 파일용 함수
+* @param file 파일 이름 
+* @param level 차단 레벨 ex) info, error
+* @param msg1 메세지
+* @param msg2 메세지
+*
+*/
 void write_log_internal(const char *file,
                         const char *level,
                         const char *msg1,

@@ -33,3 +33,8 @@ build/
 Thumbs.db
 
 *.pcap
+
+# Doxygen
+html/
+latex/
+*.tag
