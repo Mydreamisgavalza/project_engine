@@ -1,10 +1,17 @@
 #include "log_worker.h"
 
-
 /** 
-* @brief stmt생성용 함수
-* @return 성공시 stmt, 생성 실패시 NULL
+* @brief SQL 실행을 위해 stmt를 생성하는 함수
 *
+* @details
+* MYSQL 연결을 이용해 stmt를 초기화 하고 
+* 전달받은 SQL 쿼리를 준비한다. stmt 생성 또는
+* 준비 단계에서 오류가 발생하면 로그를 기록하고 NULL을 반환한다.
+*
+* @param conn MYSQL 핸들러
+* @param sql 쿼리 문자열
+*
+* @return 성공시 stmt 포인터, 실패시 NULL
 */
 static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
 {
@@ -30,11 +37,18 @@ static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
 }
 
 
+
 /** 
-* @brief intergrated_detection_logs테이블에 데이터 추가 함수 
-* @param stmt 생성된 stmt
-* @param log 데이터를 넣을 해당 구조체
-* @return 성공시 1, 생성 실패시 0
+* @brief DetectionLog 데이터를 DB에 저장하는 함수
+*
+* @details
+* 전달받은 DetectionLog 구조체의 데이터를 stmt에바인딩하여
+* 실행한다. 클라이언트 IP는 문자열로 변환하여 저장하며,
+* 각 필드는 MYSQL_BIND 구조체를 이용해 stmt에 연결된다.
+*
+* @param stmt 실행할 stmt
+* @param log db에 저장할 DetecktionLog 구조체
+* @return 성공 시 1, 실패 시 0
 *
 */
 static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
@@ -134,12 +148,23 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 
 }
 
+
+
 /** 
-* @brief ai_analysis_result 테이블에 데이터 추가 함수 
-* @param stmt 생성된 stmt
-* @param log 데이터를 넣을 해당 구조체
-* @return 성공시 1, 생성 실패시 0
+* @brief AI 분석 결과를 DB에 저장하는 함수
 *
+* @details
+* FastAPI 요청 정보와 분석 결과를 stmt에 바인딩하여
+* 실행한다. 
+*
+* stamt 초기화, 파라미터 바인딩,  실행 과정에서 오류가
+* 발생하면 로그를 기록하고 0을 반환한다.
+*
+* @param stmt 실행할 stmt
+* @param req FastAPI 요청 정보 구조체
+* @param res FastAPI 분석 결과 구조체 
+*
+* @return 성공시 1, 생성 실패시 0
 */
 static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* res)
 {
@@ -192,6 +217,15 @@ static int insert_ai(MYSQL_STMT* stmt, const FastApiReq* req, const FastApiRes* 
 
 
 // ---------------- Worker Thread ----------------
+/**
+* @brief 로그 작업을 DB에 저장하는 워커 스레드 함수
+*
+* @details 로그 작업 큐(log_work_q)에서 작업 정보를 가져와
+* 작업 종류에 따라 차단 로그 또는 AI 분석 결과를
+* 데이터베이스에 저장하는 함수이다.
+*
+* @param arg main함수로 부터 전달 받은 매개변수(현재는 NULL)
+*/
 void* log_worker(void* arg)
 {
     // intergrated_detection_logs 테이블 추가에 필요한 쿼리문

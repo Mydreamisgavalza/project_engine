@@ -1,12 +1,16 @@
 #include "fastapi_recheck.h"
 
 /** 
-* @brief fastapi오류로 인해 요청 들어온 것을 처리 하는 함수
+* @brief FastAPI 처리 실패 요청을 재처리하는 함수이다.
+*
+* @details
+* AI 분석 결과에서 confidence_score가 -1인 요청을 조회하여
+* 다시 ai_req_q에 전달한다.
 *
 */
 void fastapi_recheck(void) 
 {
-    MYSQL* conn_sel = connect_db();
+    MYSQL* conn_sel 다= connect_db();
 
     if (!conn_sel)
     {

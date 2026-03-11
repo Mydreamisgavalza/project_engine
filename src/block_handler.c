@@ -1,11 +1,18 @@
 #include "block_handler.h"
 
 /** 
-* @brief 내부 파일에서만 사용할 체크섬 함수
-* @param data 체크섬을 계산할 데이터
-* @param len 데이터의 길이
-* @return uint16_t 16비트 값 반환
+* @brief 16비트 체크섬을 계산하는 함수이다.
 *
+* @datails 
+* 전달받은 데이터를 16비트 단위로 더해서 체크섬을 계산하는 함수이다.
+* 데이터 길이가 홀수일 경우 마지막 1바이트도 계산에 포함된다.
+* 합산하는 과정에서 16비트를 초과하는 값이 발생하면 상위 비트를
+* 다시 더하는 방식으로 처리한 후 최종적으로 보수를 취해 반환한다. 
+*
+* @param data		체크섬을 계산할 데이터
+* @param len		데이터의 길이
+*
+* @return			계산된 16비트 체크섬 값
 */
 static uint16_t checksum16(const void *data, size_t len)
 {
@@ -30,14 +37,20 @@ static uint16_t checksum16(const void *data, size_t len)
     return (uint16_t)(~sum);
 }
 
+
+
 /** 
-* @brief 내부 파일에서만 사용할 tcp 체크섬 계산하는 함수
-* @param ip_h IPv4 헤더
-* @param tcp_h TCP 헤더
-* @param payload TCP 데이터
-* @param payload_len TCP 데이터 길이
-* @return uint16_t 16비트 값 반환
+* @brief TCP패킷의 체크섬을 계산하는 함수이다.
 *
+* @details
+* IP 헤더와 TCP 헤더, 그리고 payload를 이용해서 TCP 체크섬을 계산한다.
+*
+* @param ip_h			IP 헤더 포인터
+* @param tcp_h			TCP 헤더 포인터
+* @param payload		TCP payload 데이터
+* @param payload_len 	payload 길이
+*
+* @return 				계산된 TCP 페이로드의 체크섬 값
 */
 static uint16_t tcp_checksum_strict(const struct ip *ip_h,
                                    const struct tcphdr *tcp_h,
@@ -86,12 +99,19 @@ static uint16_t tcp_checksum_strict(const struct ip *ip_h,
 }
 
 
+
 /** 
-* @brief 내부 파일에서만 tcp페이로드 길이 계산 하는 함수
-* @param ip_h IPv4 헤더
-* @param tcp_h TCP 헤더
-* @return size_t 성공시 길이 반환, 실패 시 FAIL
+* @brief TCP payload 길이를 계산하는 함수이다.
 *
+* @details IP 헤더 길이와 TCP 헤더의 길이를 이용하여 실제 TCP payload 의
+* 길이를 계산한다. IP 전체 길이에서 IP 헤더 길이와 TCP 헤더 길이를
+* 제외한 값이 payload 길이가 된다. 계산 과정에서 IP  전체 길이가 헤더 길이보다
+* 작은 경우는 잘못된 패킷으로 판단하여 FAIL을 반환한다.
+*
+* @param ip_h IP 		헤더 포인터
+* @param tcp_h TCP 		헤더 포인터
+*
+* @return 		 		성공 시 TCP payload 길이를 반환, 실패 시 FAIL을 반환
 */
 static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *tcp_h)
 {
@@ -108,11 +128,16 @@ static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *t
 
 
 /** 
-* @brief 파일내부에서만 사용 할 TCP의 대신 보낼 ACK 구하기
-* @param tcp_h TCP 헤더
-* @param payload_len 페이로드 길이
-* @return uint32_t 성공 시 해당 ACK, 실패 시 FAIL
+* @brief TCP ACK 증가량을 계산하는 함수이다.
+* 
+* @details
+* TCP 패킷에서 다음 ACK 번호가 얼마나 증가해야 하는지를 계한한다.
+* SYN 또는 FIN 플래그가 설정되어 있는 경우 각각 1씩 추가로 증가한다.
 *
+* @param tcp_h TCP 		헤더 포인터
+* @param payload_len 	TCP payload 길이
+*
+* @return 		 		성공 시 해당 ACK, 실패 시 FAIL
 */
 static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
 {
@@ -128,13 +153,19 @@ static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
 }
 
 
+
 /** 
-* @brief 파일 내부에서만 사용할 서버에 rst패킷 보내는 함수
-* @param ip_h IP 헤더
-* @param tcp_h TCP 헤더
-* @param ifname 인터페이스 명
-* @return int 성공 시 SUCCESS, 실패 시 FAIL
+* @brief 서버에 RST 패킷을 보내는 함수이다.
 *
+* @details 원본 IP/TCP 헤더 정보를 바탕으로 RST/ACK 패킷을 직접 만들어
+* 서버에게 전송한다. IP 헤더와 TCP 헤더를 직접 구성해서 체크섬
+* 계산 후 전송한다.
+*
+* @param ip_h 	   	 원본 IP 헤더 포인터
+* @param tcp_h 		 원본 TCP 헤더 포인터
+* @param ifname		 전송할 인터페이스 명
+*
+* @return 			 성공 시 SUCCESS, 실패 시 FAIL 반환
 */
 static int send_rst_to_server_raw(const struct ip *ip_h,
                                   const struct tcphdr *tcp_h,
@@ -241,15 +272,24 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
 
 
 /** 
-* @brief 파일 내부에서 TCP 페이로드를 잘라서 보내기 위한 함수
-* @param base_iph IP 헤더
-* @param base_th TCP 헤더
-* @param data 전송 할 데이터
-* @param data_len 전송 할 데이터의 길이
-* @param dst 목적지 IP
-* @param chunk_size 한번에 보낼 사이즈
-* @return int 성공 시 SUCCESS, 실패 시 FAIL
+* @brief TCP 데이터를 조각으로 나누어 전송하는 함수이다.
 *
+* @details
+* 전달받은 데이터를 chunk 단위로 나누어 여러 개의 TCP 패킷으로 전송한다.
+* 전송 시 TCP 플래그는 ACK | PUSH로 설정되며,
+* 패킷마다 IP 체크섬과 TCP 체크섬을 다시 계산한다.
+* 데이터가 chunk_size보다 클 경우 반복문을 통해 여러 번 나누어
+* 전송하며, 모든 데이터가 전송될 때까지 계속 패킷을 생성한다. 
+*
+* @param s				RAW 소켓 디스크립터			
+* @param base_iph 		IP 헤더
+* @param base_th 		TCP 헤더
+* @param data 			전송 할 데이터
+* @param data_len 		전송 할 데이터의 길이
+* @param dst 			목적지 주소 구조체
+* @param chunk_size 	한 번에 전송할 최대 데이터 크기
+*
+* @return 				성공 시 SUCCESS, 실패 시 FAIL
 */
 static int send_tcp_data_chunked(int s,
                                  const struct ip *base_iph,
@@ -297,13 +337,24 @@ static int send_tcp_data_chunked(int s,
 
 
 /** 
-* @brief 파일 내부에서 TCP 페이로드를 잘라서 보내기 위한 함수
-* @param ip_h IP 헤더
-* @param tcp_h TCP 헤더
-* @param ifname 인터페이스명
-* @param url url주소
-* @return int 성공 시 SUCCESS, 실패 시 FAIL
+* @brief HTTP 차단 메시지를 전송하는 함수이다.
 *
+* @details
+* 클라이언트가 요청한 HTTP 연결을 차단하기 위해
+* 서버에게 RST 패킷을 먼저 전송한 뒤,
+* 클라이언트에게 차단 안내 HTTP 메시지를 전송한다.
+*
+* RWA소켓을 사용하여 IP 헤더와TCP헤더를 직접 생성하며,
+* TCP 시퀀스와 ACK 값은 기존 패킷 정보를 기반으로 계산한다.
+* 이후 차단 안내 HTML 페이지를 포함한 HTTP 응답 데이터를
+* 생성하여 클라이언트에게 전달한다.
+*
+* @param ip_h		IP 헤더
+* @param tcp_h		헤더
+* @param ifname 	인터페이스명
+* @param url		차단된 URL
+*
+* @return 			성공 시 SUCCESS, 실패 시 FAIL 반환
 */
 int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const char *ifname, const char* url)
 {
@@ -333,7 +384,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
         write_log("ERROR", "setsockopt(IP_HDRINCL):", strerror(errno));
         close(s);
         return FAIL;
-    }
+    }수
 
     
     // 2) 차단 HTTP payload 만들기

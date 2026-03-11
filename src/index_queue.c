@@ -1,9 +1,9 @@
 #include "index_queue.h"
 
 /** 
-* @brief 초기화용 함수
-* @param q 초기화 대상 큐
+* @brief 작업 큐를 초기화하는 함수이다.
 *
+* @param q 초기화 대상 큐
 */
 void queue_init(IndexQueue* q)
 {
@@ -19,9 +19,17 @@ void queue_init(IndexQueue* q)
 
 
 /** 
-* @brief 큐에 추가하는 용도
-* @param q 추가 대상 큐
-* @param value 추가 할려는 값(idx)
+* @brief 큐에 데이터를 추가하는 함수이다.
+*
+* @details
+* 큐가 가득 찬 경우 대기하며, 공간이 생기면 값을 추가한 뒤 
+* not_empty 조건 변수를 통해 대기 중인 스레드에 신호를 보낸다.
+*
+* 멀티스레드 환경에서 안전하게 동작하도록
+* mutex를 사용하여 큐 접근을 보호한다.
+*
+* @param 	q 작업을 추가할 IndexQueue 구조체 포인터
+* @param 	value 큐에 추가할 값
 *
 */
 void queue_push(IndexQueue* q, int value)
@@ -45,10 +53,15 @@ void queue_push(IndexQueue* q, int value)
 
 
 /** 
-* @brief 큐에서 꺼내는 용도
-* @param q 꺼내는 대상 큐
-* @return int 꺼낸 값(idx)
+* @brief 큐에서 데이터를 가져오는 함수
 *
+* @details
+* 큐에 저장된 값을 하나 꺼내 반환한다.
+* 큐가 비어있는 경우 대기하며, 값이 추가되면 데이터를 꺼낸 뒤
+* not_full 조건 변수를 통해 대기 중인 스레드에 신호를 보낸다.
+*
+* @param 	q 데이터를 꺼낼 IndexQueue 구조체 포인터
+* @return 	큐에서 꺼낸 값
 */
 int queue_pop(IndexQueue* q)
 {

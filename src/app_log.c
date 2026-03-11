@@ -1,12 +1,18 @@
 #include "app_log.h"
 
 /** 
-* @brief 로그 파일용 함수
-* @param file 파일 이름 
-* @param level 차단 레벨 ex) info, error
-* @param msg1 메세지
-* @param msg2 메세지
+* @brief 로그 파일에 메세지를 기록하는 함수이다.
 *
+* @details
+* 현재시간을 기준으로 시간을 기록하고,
+* 로그레벨, 호출한 파일 이름, 메시지를 같이 기록한다.
+* 로그의 결과를 logs/app.log 파일에 저장한다.
+*
+* @param file 로그를 호출한 파일이름
+* @param level 차단 레벨 ex) info, error
+* @param msg1 첫 번째 메세지
+* @param msg2 두 번째 메세지
+
 */
 void write_log_internal(const char *file,
                         const char *level,
