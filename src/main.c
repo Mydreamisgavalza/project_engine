@@ -26,8 +26,11 @@ ThreadEntry thread_table[] = {
 
 
 /** 
-* @brief main.c 내부에서만 사용할 공용큐초기화 및 슬롯(작업가능한인덱스)추가하는 함수
+* @brief 작업큐와 인덱스 슬롯을 초기화하는 함수
 *
+* @details
+* 프로그램에서 사용하는 큐들을 초기화하고,
+* 블록 로그와 AI요청에 사용할 인덱스를 큐에 미리 채워 넣는다.
 */
 static void init_queues_and_slots(void)
 {

@@ -1,13 +1,17 @@
 #include "packet_parser.h"
 
 
-
 /** 
-* @brief http 메서드인지 찾기 위한 내부 함수
-* @param payload_ptr 패킷의 페이로드 시작 주소값
-* @param len 페이로드의 길이
-* @return 맞으면 SUCCESS, 아니면 FAIL
+* @brief HTTP 요청 패킷인지 확인하는 함수
 *
+* @details
+* TCP payload의 시작 부분이 HTTP 메서드로
+* 시작하는지 확인하여 HTTP 요청 여부를 판단한다.
+*
+* @param payload_ptr 	패킷의 페이로드 시작 포인터
+* @param len 			페이로드의 길이
+*
+* @return HTTP 요청이면 SUCCESS, 아니면 FAIL
 */
 static int is_http_request(const uint8_t* payload_ptr, size_t len)
 {
@@ -38,16 +42,23 @@ static int is_http_request(const uint8_t* payload_ptr, size_t len)
 
 
 
-
-
 /** 
-* @brief 요청패킷이 http이면 파싱해서 구조체에 값을 채워주는 함수
-* @param payload 페이로드 부분의 주소값
-* @param len 페이로드의 길이
-* @param src_ip 보내는 사람 ip
-* @param dst_port 도착지 의 포트번호 
-* @return 파싱에 성공(끝나면) SUCCESS 반환, 그외의 예외시 FAIL 을 반환
+* @brief HTTP 요청 패킷을 파싱하는 함수
 *
+* TCP payload 데이터를 분석하여 HTTP 요청 정보(method, domain, url ,query)를
+* ParserPacket 구조체에 저장한다.
+*
+* 먼저 payload가 HTTP 요청인지 확인한 뒤, 요청 라인에서 메서드와 URI를 추출하고
+* LOST 헤더를 찾아 도메인값을 구한다. 이후 URI에 쿼리스트링이 포함되어 있이면
+* 분히하여 저장하고, 최종적으로 전체 URL을 만들어 구조체에 저장한다.
+*
+* 파싱 도중 HTTP 형식이 아니거나 필요한 값이 없으면 FAIL을 반환한다.
+*
+* @param payload 	HTTP 요청 payload 포인터
+* @param len 		payaload 길이
+* @param src_ip 	요청을 보낸 클라이언트 IP
+* @param dst_port 	목적지 포트 번호 
+* @return 			파싱 성공시 SUCCESS, 실패 시 FAIL
 */
 int http_parse_request(const uint8_t* payload, size_t len,
                         uint32_t src_ip, uint16_t dst_port, ParserPacket* parsed_pkt)
@@ -58,7 +69,7 @@ int http_parse_request(const uint8_t* payload, size_t len,
         return FAIL;
     }
 
-    // 구조체 초기화후 매개변수로 받아온 src_ip와 dst_port 세팅
+    // 구조체 초기화 후 매개변수로 받아온 src_ip와 dst_port 세팅
     memset(parsed_pkt, 0, sizeof(ParserPacket));
     parsed_pkt->src_ip = src_ip;
     parsed_pkt->dst_port = dst_port;

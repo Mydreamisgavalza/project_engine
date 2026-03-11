@@ -10,6 +10,22 @@ static void packet_handler(u_char *user,
 
                            
 // ---------------- Worker Thread ----------------
+
+/**
+* @brief 패킷 캡처를 수행하는 워커 스레드 함수
+*
+* 지정된 네트워크 인터페이스에서 패킷을 캡처하기 위해
+* pcap 핸들을 생성하고 캡처 옵션을 설정한다.
+*
+* TCP 목적지 포트가 80인 패킷만 캡처하도록 설정하고
+* pcap_loop() 를 통해 패킷을 지속적으로 수신한다.
+*
+* 초기화 과정에서 오류가 발생하면 로그를 기록하고 NULL을 반환한다.
+*
+* @param arg 	main 함수로부터 전달받는 인자(현재는 NULL)
+*
+* @return 실패 시 NULL
+*/
 void *packet_worker(void *arg)
 {
     
@@ -66,10 +82,21 @@ void *packet_worker(void *arg)
 }
 
 /**
- * @brief 패킷 처리 함수 pcap_loop의 콜백함수
- * @param user 콜백함수에 전달할 매개 변수
- * @param pkthdr 캡처된 패킷에 대한 정보 구조체
- * @param packet 캡처된 패킷
+ * @brief 캡처된 패킷을 처리하는 콜백 함수
+ *
+ * @details
+ * 전달된 패킷을 분석하여 Ethernet, IP, TCP 헤더를
+ * 순서대로 확인하고 TCP payload에서 HTTP 요청 정보를 파싱한다.
+ *
+ * HTTP 요청 파싱이 성공하면 도메인 정책(domain)과 정규식 정책(regex)을
+ * 비교하여 차단 대상인지 판단한다.
+ * 일치하는 경우 차단 패킷을 전송하고 차단 로그 정보를 로그 큐에 전달한다.
+ *
+ * 일치하지 않는 경우 AI 요청 큐에 전달한다. 
+ *
+ * @param user 		콜백함수에 전달할 매개 변수
+ * @param pkthdr 	캡처된 패킷에 대한 정보
+ * @param packet 	캡처된 패킷
  *
  */
 static void packet_handler(u_char *user,
