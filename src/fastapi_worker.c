@@ -3,7 +3,7 @@
 #define API_URL_EXTRA_LEN 64
 
 /** 
-* @brief libcurl 응답 데이터를 저장하는 콜백 함수이다.
+* @brief libcurl 응답 데이터를 저장하는 콜백 함수
 *
 * @details
 * libcurl에서 서버로부터 받은 데이터를 메모리 버퍼에 이어 붙여
@@ -38,7 +38,7 @@ static size_t WriteCallback(void *contents, size_t size, size_t nmemb, void *use
 
 
 /** 
-* @brief FastAPI 서버에 요청을 보내 유해 확률을 받아오는 함수이다.
+* @brief FastAPI 서버에 요청을 보내 유해 확률을 받아오는 함수
 *
 * details
 * libcurl을 이용해 FastAPI 서버의 /predict API에 GET 요청을 보내고
@@ -98,7 +98,7 @@ float get_collect_probability(const char* url) {
 
 // ---------------- Worker Thread ----------------
 /**
-* @brief FastAPI 분석 요청을 처리하는 스레드 함수이다.
+* @brief FastAPI 분석 요청을 처리하는 스레드 함수
 *
 * @details
 * AI 요청 큐(ai_req_q)에서 인덱스를 가져와

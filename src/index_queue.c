@@ -1,7 +1,7 @@
 #include "index_queue.h"
 
-/** 
-* @brief 작업 큐를 초기화하는 함수이다.
+/**
+* @brief 작업 큐를 초기화하는 함수
 *
 * @param q 초기화 대상 큐
 */
@@ -19,7 +19,7 @@ void queue_init(IndexQueue* q)
 
 
 /** 
-* @brief 큐에 데이터를 추가하는 함수이다.
+* @brief 큐에 데이터를 추가하는 함수
 *
 * @details
 * 큐가 가득 찬 경우 대기하며, 공간이 생기면 값을 추가한 뒤 

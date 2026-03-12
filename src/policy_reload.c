@@ -1,7 +1,7 @@
 #include "policy_reload.h"
 
 /** 
-* @brief 도메인 정책을 해시 테이블에 넣는 함수이다.
+* @brief 도메인 정책을 해시 테이블에 넣는 함수
 *
 * @details
 * 전달받은 도메인 문자열의 해시 값을 계산한 뒤
@@ -48,7 +48,7 @@ static int domain_hash_insert_to(DomainPolicy** table, size_t bucket_count,
 
 
 /** 
-* @brief DB에서 정규식 정책을 조회하여 배열로 생성하는 함수이다.
+* @brief DB에서 정규식 정책을 조회하여 배열로 생성하는 함수
 *
 * @details
 * policy 테이블에서 활성화된 REGEX 차단 정책을 조회한 뒤
@@ -134,7 +134,7 @@ static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_coun
 
 
 /** 
-* @brief 데이터베이스로부터 도메인 정책을 해쉬 테이블을 생성하는 함수이다.
+* @brief 데이터베이스로부터 도메인 정책을 해쉬 테이블을 생성하는 함수
 *
 * @details
 * policy 테이블에서 DOMAIN 차단 정책을 조회한 뒤
@@ -201,7 +201,7 @@ static int build_domain_from_db(MYSQL* conn, DomainPolicy*** out_table, size_t* 
 }
 
 /** 
-* @brief 정책을 최초 불러오거나 갱신하는 함수이다.
+* @brief 정책을 최초 불러오거나 갱신하는 함수
 *
 * @details
 * DB에서 DOMAIN 정책과 REGEX 정책을 다시 잃어와

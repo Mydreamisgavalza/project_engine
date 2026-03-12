@@ -1,7 +1,8 @@
 #include "app_log.h"
 
+
 /** 
-* @brief 로그 파일에 메세지를 기록하는 함수이다.
+* @brief 로그 파일에 메세지를 기록하는 함수
 *
 * @details
 * 현재시간을 기준으로 시간을 기록하고,
@@ -12,7 +13,6 @@
 * @param level 차단 레벨 ex) info, error
 * @param msg1 첫 번째 메세지
 * @param msg2 두 번째 메세지
-
 */
 void write_log_internal(const char *file,
                         const char *level,

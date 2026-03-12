@@ -1,7 +1,7 @@
 #include "policy_free.h"
 
 
-/** 
+/**
 * @brief 도메인 정책 테이블의 메모리를 해제하는 함수
 *
 * @details

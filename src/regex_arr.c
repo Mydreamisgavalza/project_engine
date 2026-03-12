@@ -1,7 +1,7 @@
 #include "regex_arr.h"
 
 /** 
-* @brief URL이 정규표현식 정책에 일치하는지 검사하는 함수이다.
+* @brief URL이 정규표현식 정책에 일치하는지 검사하는 함수
 *
 * @param url 	검사할 URL 주소
 * @return 		일치하는 정책이 있을 경우 해당하는 policy_name, 없을 경우 NULL

@@ -44,8 +44,15 @@ IndexQueue log_work_q;
 IndexQueue ai_req_q;
 
 
-
-void print_stats()
+/**
+* @brief 패킷 처리 정보를 로그로 출력하는 함수
+*
+* @details
+* 현재까지 처리된 패킷 수와 AI 검사 로그 수,
+* 차단 로그 수를 문자열로 생성한 후
+* write_log() 함수를 통해 로그 파일에 기록한다.
+*/
+void print_status()
 {
     char msg1[64];
     char msg2[64];

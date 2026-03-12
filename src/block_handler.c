@@ -1,7 +1,7 @@
 #include "block_handler.h"
 
 /** 
-* @brief 16비트 체크섬을 계산하는 함수이다.
+* @brief 16비트 체크섬을 계산하는 함수
 *
 * @datails 
 * 전달받은 데이터를 16비트 단위로 더해서 체크섬을 계산하는 함수이다.
@@ -40,7 +40,7 @@ static uint16_t checksum16(const void *data, size_t len)
 
 
 /** 
-* @brief TCP패킷의 체크섬을 계산하는 함수이다.
+* @brief TCP패킷의 체크섬을 계산하는 함수
 *
 * @details
 * IP 헤더와 TCP 헤더, 그리고 payload를 이용해서 TCP 체크섬을 계산한다.
@@ -101,7 +101,7 @@ static uint16_t tcp_checksum_strict(const struct ip *ip_h,
 
 
 /** 
-* @brief TCP payload 길이를 계산하는 함수이다.
+* @brief TCP payload 길이를 계산하는 함수
 *
 * @details IP 헤더 길이와 TCP 헤더의 길이를 이용하여 실제 TCP payload 의
 * 길이를 계산한다. IP 전체 길이에서 IP 헤더 길이와 TCP 헤더 길이를
@@ -128,7 +128,7 @@ static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *t
 
 
 /** 
-* @brief TCP ACK 증가량을 계산하는 함수이다.
+* @brief TCP ACK 증가량을 계산하는 함수
 * 
 * @details
 * TCP 패킷에서 다음 ACK 번호가 얼마나 증가해야 하는지를 계한한다.
@@ -155,7 +155,7 @@ static uint32_t calc_ack_advance(const struct tcphdr *tcp_h, size_t payload_len)
 
 
 /** 
-* @brief 서버에 RST 패킷을 보내는 함수이다.
+* @brief 서버에 RST 패킷을 보내는 함수
 *
 * @details 원본 IP/TCP 헤더 정보를 바탕으로 RST/ACK 패킷을 직접 만들어
 * 서버에게 전송한다. IP 헤더와 TCP 헤더를 직접 구성해서 체크섬
@@ -271,8 +271,8 @@ static int send_rst_to_server_raw(const struct ip *ip_h,
 
 
 
-/** 
-* @brief TCP 데이터를 조각으로 나누어 전송하는 함수이다.
+/**
+* @brief TCP 데이터를 조각으로 나누어 전송하는 함수
 *
 * @details
 * 전달받은 데이터를 chunk 단위로 나누어 여러 개의 TCP 패킷으로 전송한다.
@@ -337,7 +337,7 @@ static int send_tcp_data_chunked(int s,
 
 
 /** 
-* @brief HTTP 차단 메시지를 전송하는 함수이다.
+* @brief HTTP 차단 메시지를 전송하는 함수
 *
 * @details
 * 클라이언트가 요청한 HTTP 연결을 차단하기 위해

@@ -8,9 +8,15 @@
 #include "app_log.h"
 #include "policy_free.h"
 
+/**
+* @struct ThreadEntry
+* @brief 스레드 이름과 실행 함수를 매핑하기 위한 구조체
+* 프로그램에서 생성되는 스레드의 정보를 관리하기 위해 사용된다.
+* 각 스레드의 이름과 해당 스레드가 실행할 함수 포인터를 저장한다.
+*/
 typedef struct {
-	const char* name;
-	void* (*func)(void*);
+	const char* name;		/**< 스레드 이름 */
+	void* (*func)(void*);	/**< 스레드에서 실행될 함수 포인터 */
 } ThreadEntry;
 
 ThreadEntry thread_table[] = {
@@ -22,16 +28,12 @@ ThreadEntry thread_table[] = {
 
 #define THREAD_COUNT (sizeof(thread_table)/sizeof(thread_table[0]))
 
-
-
-
-/** 
-* @brief 작업큐와 인덱스 슬롯을 초기화하는 함수
-*
-* @details
-* 프로그램에서 사용하는 큐들을 초기화하고,
-* 블록 로그와 AI요청에 사용할 인덱스를 큐에 미리 채워 넣는다.
-*/
+/**
+ * @brief 작업 큐와 인덱스 슬롯을 초기화하는 함수
+ *
+ * 프로그램에서 사용하는 큐들을 초기화하고,
+ * 블록 로그와 AI 요청에 사용할 인덱스를 큐에 미리 채워 넣는다.
+ */
 static void init_queues_and_slots(void)
 {
 	queue_init(&free_block_idx_q);

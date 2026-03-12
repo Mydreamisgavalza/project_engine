@@ -1,7 +1,7 @@
 #include "fastapi_recheck.h"
 
-/** 
-* @brief FastAPI 처리 실패 요청을 재처리하는 함수이다.
+/**
+* @brief FastAPI 처리 실패 요청을 재처리하는 함수
 *
 * @details
 * AI 분석 결과에서 confidence_score가 -1인 요청을 조회하여

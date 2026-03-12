@@ -1,7 +1,7 @@
 #include "log_worker.h"
 
-/** 
-* @brief SQL 실행을 위해 stmt를 생성하는 함수이다.
+/**
+* @brief SQL 실행을 위해 stmt를 생성하는 함수
 *
 * @details
 * MYSQL 연결을 이용해 stmt를 초기화하고 전달받은 SQL 쿼리를 준비한다. 

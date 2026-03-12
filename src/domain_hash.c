@@ -1,8 +1,8 @@
 #include "domain_hash.h"
 
 
-/** 
-* @brief 도메인에 문자열의 해시값을 계산하는 함수이다.
+/**
+* @brief 도메인에 문자열의 해시값을 계산하는 함수
 *
 * @details 
 * 정책 도메인을 빠르게 비교하기 위한 목적으로, 
@@ -27,7 +27,7 @@ uint64_t domain_hash_calc(const char* str)
 
 
 /** 
-* @brief 도메인 정책을 비교하는 함수이다. 
+* @brief 도메인 정책을 비교하는 함수 
 *
 * @details
 * 먼저 도메인의 해시 값을 계산한 뒤 연결리스트를 순회하면서

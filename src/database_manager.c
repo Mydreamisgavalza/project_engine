@@ -2,7 +2,7 @@
 #include "database_manager.h"
 
 /** 
-* @brief MYSQL 데이터베이스에 연결하는 함수이다.
+* @brief MYSQL 데이터베이스에 연결하는 함수
 *
 * @datails MYSQL 핸들러를 생성한 뒤,
 * 지정된 DB 서버 정보로 접속을 시도한다.
@@ -53,7 +53,7 @@ MYSQL* connect_db(void)
 
 
 /** 
-* @brief 데이터베이스 연결을 종료하는 함수이다.
+* @brief 데이터베이스 연결을 종료하는 함수
 *
 * @details
 * 전달받은 핸들러를 이용해 데이터베이스 연결을 종료한다.
@@ -67,7 +67,7 @@ void close_db(MYSQL* conn)
 
 
 /** 
-* @brief INSERT 쿼리를 실행하는 함수이다.
+* @brief INSERT 쿼리를 실행하는 함수
 *
 * @details 
 * 전달 받은 sql 문자열을 이용해 데이터베이스에 INSERT 쿼리를 실행한다.
@@ -91,7 +91,7 @@ int insert_db(MYSQL* conn, const char* sql)
 
 
 /** 
-* @brief 데이터베이스의 데이터를 조회하는 함수이다.
+* @brief 데이터베이스의 데이터를 조회하는 함수
 *
 * @details 
 * 전달받은 SQL SELECT 쿼리를 실행한 뒤,
@@ -125,7 +125,7 @@ MYSQL_RES* select_db(MYSQL* conn, const char* sql)
 
 
 /** 
-* @brief 데이터베이스 테이블의 데이터를 삭제하는 함수이다.
+* @brief 데이터베이스 테이블의 데이터를 삭제하는 함수
 *
 * @details
 * 전달받은 DELETE 쿼리를 실행하여
