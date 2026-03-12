@@ -1,12 +1,16 @@
 #include "policy_free.h"
 
 
-
 /** 
 * @brief 도메인 정책 테이블의 메모리를 해제하는 함수
-* @param table 도메인 해쉬 테이블의 주소 값
-* @param bucket_count 해쉬 값의 최대 버킷 사이즈
 *
+* @details
+* 해시 테이블의 각 버킷을 순회하면서 연결 리스트로
+* 저장된 DomianPolicy 구조체들을 모두 해제한다.
+* 이후 테이블 자체 메모리도 해제한다.
+*
+* @param table 해제할 DomainPolicy 해시 테이블
+* @param bucket_count 해쉬 값의 최대 버킷 사이즈
 */
 void domain_hash_free_table(DomainPolicy** table, size_t bucket_count)
 {
@@ -30,11 +34,17 @@ void domain_hash_free_table(DomainPolicy** table, size_t bucket_count)
 }
 
 
+
 /** 
 * @brief 정규표현식 배열 메모리를 해제하는 함수
-* @param arr 정규표현식 배열
-* @param count 배열의 인덱스 수
 *
+* @details
+* 배열 RegexPolicy에 저장된 정규식 객체를 순회하면서
+* regfree()를이용해 컴파일된 정규식을 해제한 뒤
+* 배열 메모리를 해제한다.
+*
+* @param arr 해제할 RegexPolkcy 배열
+* @param count 배열에 저장된 정책 개수
 */
 void regex_free_array(RegexPolicy* arr, int count)
 {

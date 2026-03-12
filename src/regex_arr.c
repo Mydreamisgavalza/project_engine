@@ -1,9 +1,10 @@
 #include "regex_arr.h"
 
 /** 
-* @brief 매개변수로 들어온 url패턴이 정규표현식에 부합한지 찾는 함수
-* @param url 패킷캡쳐된 url주소
-* @return 일치하면 해당하는 포인터(policy_name) 없으면 NULL
+* @brief URL이 정규표현식 정책에 일치하는지 검사하는 함수이다.
+*
+* @param url 	검사할 URL 주소
+* @return 		일치하는 정책이 있을 경우 해당하는 policy_name, 없을 경우 NULL
 *
 */
 const char* regex_policy_match(const char* url, char* content)

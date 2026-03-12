@@ -2,9 +2,16 @@
 
 
 /** 
-* @brief 파일 내부에서 TCP 페이로드를 잘라서 보내기 위한 함수
-* @param fd 연결된 파일 디스크립터
+* @brief 서버로부터 전달된 명령을 처리하는 함수이다.
 *
+* @details
+* Django 관리 서버와의 소켓 통신을 통해 전달된 문자열 명령을 수신하고
+* 명령의 내용에 따라 시스템 동작을 제어하며 다음과 같은 명령을 처리한다.
+*
+* - reload : 정책 파일을 다시 로드
+* - recheck_errors : FastAPI 서버 상태를 재확인 
+*
+* @param fd 	Django 서버와 연결된 소켓 디스크립터
 */
 static void handle_client(int fd)
 {
@@ -35,6 +42,23 @@ static void handle_client(int fd)
 
 
 // ---------------- Worker Thread ----------------
+/**
+* @brief 정책 제어 명령을 수신하는 서버 워커 스레드 함수
+*
+* @details
+* Django 관리 서버로부터 전달되는 정책 제어 명령을 수신하기 위해
+* TCP 서버 소켓을 생성하고 지정된 포트(SIGNAL_PORT)에서
+* 클라이언트 연결을 대기한다.
+* 
+* handle_client() 함수를 호출하여 전달된 명령을 처리한다.
+*
+* 서버는 while 루프를 통해 지속적으로 연결을 수신하며
+* 각 요청 처리가 끝나면 클라이언트 소켓을 종료한다.
+*
+* @param arg main 함수로부터 전달받는 인자(현재는 사용하지 않음)
+*
+* @return 실패 시 NULL
+*/
 void* policy_worker(void* arg)
 {
 
