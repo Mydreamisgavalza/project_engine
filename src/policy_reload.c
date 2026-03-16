@@ -115,7 +115,7 @@ static int build_regex_from_db(MYSQL* conn, RegexPolicy** out_arr, int* out_coun
             arr[idx].policy_name[MAX_POLICY_NAME_LEN - 1] = '\0';
         } 
 
-        if (regcomp(&arr[idx].compiled, arr[idx].pattern, REG_EXTENDED) != 0)
+        if (regcomp(&arr[idx].compiled, arr[idx].pattern, REG_EXTENDED | REG_ICASE) != 0)
         {
             continue;
         }

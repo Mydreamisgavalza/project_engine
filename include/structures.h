@@ -143,7 +143,7 @@ typedef struct {
     uint32_t src_ip;				/**< 요청을 보낸 클라이언트의 IP 주소 */
     uint16_t dst_port;				/**< 요청이 전달된 목적지 포트 번호 */
     char method[MAX_METHOD_LEN];	/**< HTTP 요청 메서드 (GET, POST 등) */
-    char domain[MAX_DOMAIN_LEN]		/**< 요청 대상 도메인 주소 */    
+    char domain[MAX_DOMAIN_LEN];		/**< 요청 대상 도메인 주소 */    
 	char url[MAX_URL_LEN];			/**< 요청한 URL 경로 */
     char query[MAX_QUERY_LEN];		/**< 요청 URL에 포함된 Query String */
 } ParserPacket;

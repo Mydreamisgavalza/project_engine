@@ -39,7 +39,7 @@ uint64_t domain_hash_calc(const char* str)
 *
 * @return 			
 * 일치하는 정책이 존재 시 정책 이름,
-* 일치하는 정책이  없을 시 NULL
+* 일치하는 정책이 없을 시 NULL
 */
 const char* domain_policy_match(const char* domain, char* content)
 {

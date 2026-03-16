@@ -6,7 +6,7 @@
 * @details
 * MYSQL 연결을 이용해 stmt를 초기화하고 전달받은 SQL 쿼리를 준비한다. 
 *
-* stmt 생성 또는준비 단계에서 오류가 발생하면 로그를 기록하고 NULL을 반환한다.
+* stmt 생성 또는 준비 단계에서 오류가 발생하면 로그를 기록하고 NULL을 반환한다.
 *
 * @param conn MYSQL 핸들러
 * @param sql 쿼리 문자열
@@ -50,7 +50,7 @@ static MYSQL_STMT* prepare_stmt(MYSQL* conn, const char* sql)
 * @param stmt 실행할 stmt
 * @param log db에 저장할 DetectionLog 구조체 포인터
 * 
-* @return 성공 시 1, 실패 시 0
+* @return 성공 시 SUCCESS, 실패 시 FAIL
 */
 static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 {
@@ -64,7 +64,7 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
 
     if (!inet_ntop(AF_INET, &addr, ip_str, sizeof(ip_str)))
     {
-        return 0;
+        return FAIL;
     }
 
     unsigned long ip_len          = strlen(ip_str);
@@ -130,22 +130,22 @@ static int insert_integrated(MYSQL_STMT* stmt, DetectionLog* log)
     if (mysql_stmt_reset(stmt) != 0)
     {
 		write_log("ERROR", "integrated mysql_stmt_reset() failed", "");
-        return 0;
+        return FAIL;
     }  
 
     if (mysql_stmt_bind_param(stmt, bind) != 0)
     {
         write_log("ERROR", "integrated mysql_stmt_bind_param() failed", "");
-		return 0;
+		return FAIL;
     }  
 
     if (mysql_stmt_execute(stmt) != 0)
     {
-        write_log("ERROR", "integrated mysql_stmt_execute() failed", "");
-        return 0;
+        write_log("ERROR", "integrated mysql_stmt_execute() failed", mysql_stmt_error(stmt));
+        return FAIL;
     }  
 
-    return 1;
+    return SUCCESS;
 
 }
 

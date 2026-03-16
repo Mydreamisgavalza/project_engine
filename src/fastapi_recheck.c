@@ -10,7 +10,7 @@
 */
 void fastapi_recheck(void) 
 {
-    MYSQL* conn_sel 다= connect_db();
+    MYSQL* conn_sel = connect_db();
 
     if (!conn_sel)
     {

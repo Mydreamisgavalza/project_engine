@@ -3,7 +3,7 @@
 /** 
 * @brief 16비트 체크섬을 계산하는 함수
 *
-* @datails 
+* @details 
 * 전달받은 데이터를 16비트 단위로 더해서 체크섬을 계산하는 함수이다.
 * 데이터 길이가 홀수일 경우 마지막 1바이트도 계산에 포함된다.
 * 합산하는 과정에서 16비트를 초과하는 값이 발생하면 상위 비트를
@@ -131,7 +131,7 @@ static size_t calc_tcp_payload_len(const struct ip *ip_h, const struct tcphdr *t
 * @brief TCP ACK 증가량을 계산하는 함수
 * 
 * @details
-* TCP 패킷에서 다음 ACK 번호가 얼마나 증가해야 하는지를 계한한다.
+* TCP 패킷에서 다음 ACK 번호가 얼마나 증가해야 하는지를 계산한다.
 * SYN 또는 FIN 플래그가 설정되어 있는 경우 각각 1씩 추가로 증가한다.
 *
 * @param tcp_h TCP 		헤더 포인터
@@ -384,7 +384,7 @@ int send_block_http_raw(const struct ip *ip_h, const struct tcphdr *tcp_h, const
         write_log("ERROR", "setsockopt(IP_HDRINCL):", strerror(errno));
         close(s);
         return FAIL;
-    }수
+    }
 
     
     // 2) 차단 HTTP payload 만들기

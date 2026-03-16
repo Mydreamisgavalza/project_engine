@@ -3,6 +3,10 @@
 /**
 * @brief 작업 큐를 초기화하는 함수
 *
+* @details 
+* 최초에 작업용 큐 구조체가 가진
+* 멤버를 0 과 NULL로 준비하는 과정
+*
 * @param q 초기화 대상 큐
 */
 void queue_init(IndexQueue* q)

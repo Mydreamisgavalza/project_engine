@@ -58,6 +58,7 @@ static int is_http_request(const uint8_t* payload_ptr, size_t len)
 * @param len 		payaload 길이
 * @param src_ip 	요청을 보낸 클라이언트 IP
 * @param dst_port 	목적지 포트 번호 
+* @param parsed_pkt 파싱 내용 담을 구조체
 * @return 			파싱 성공시 SUCCESS, 실패 시 FAIL
 */
 int http_parse_request(const uint8_t* payload, size_t len,
