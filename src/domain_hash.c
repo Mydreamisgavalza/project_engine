@@ -72,8 +72,8 @@ const char* domain_policy_match(const char* domain, char* content)
         if (iter->hash_cache == hash && strcmp(iter->domain, domain) == 0)
         {
             result = iter->policy_name;
-            strncpy(content, iter->domain, MAX_REGEX_LEN - 1);
-            content[MAX_REGEX_LEN - 1] = '\0';
+            strncpy(content, iter->domain, MAX_DOMAIN_LEN - 1);
+            content[MAX_DOMAIN_LEN - 1] = '\0';
             break;
         }
         iter = iter->p_next;
